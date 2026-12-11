@@ -1,0 +1,32 @@
+{
+  "name": "foxback",
+  "version": "1.0.0",
+  "description": "Foxback — Terminal-native background smoke detector & Telemetry Cockpit for AI coding agents",
+  "bin": {
+    "foxback": "./dist-cli/cli/foxback.js"
+  },
+  "files": [
+    "dist-cli",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.cli.json",
+    "build:cli": "tsc -p tsconfig.cli.json",
+    "tui": "npm run build && node dist-cli/cli/foxback.js",
+    "start": "npm run build && node dist-cli/cli/foxback.js start",
+    "rescue": "node dist-cli/cli/foxback.js rescue",
+    "status": "node dist-cli/cli/foxback.js status",
+    "stop": "node dist-cli/cli/foxback.js stop",
+    "test-alert": "node dist-cli/cli/foxback.js test-alert",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.cli.json --noEmit && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.4"
+  }
+}

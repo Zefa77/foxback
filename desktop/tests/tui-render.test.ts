@@ -1,0 +1,260 @@
+import { describe, it, expect } from 'vitest';
+import { renderBrailleChart, renderMemoryBar, renderActivityStrip } from '../cli/tui/braille';
+import { renderCockpit, stripAnsi, TuiUiState } from '../cli/tui/render';
+import { DEFAULT_SETTINGS, FoxbackStateSnapshot, Session } from '../src/core/types';
+import { analyzeSession } from '../src/core/analyzer/registry';
+
+function makeFlaggedSession(): Session {
+  const now = new Date().toISOString();
+  const base: Session = {
+    id: 'sess-loop',
+    agentId: 'claude',
+    agentLabel: 'Claude Code',
+    workspaceName: 'stripe-db',
+    sourcePath: '/tmp/stripe.jsonl',
+    startedAt: now,
+    updatedAt: now,
+    isLive: true,
+    steps: [
+      {
+        index: 0,
+        timestamp: now,
+        kind: 'command',
+        toolName: 'Bash',
+        command: 'npm test',
+        exitCode: 1,
+        stderr: 'FAIL src/auth.test.ts\nExpected 200, received 401',
+        fileChanges: [],
+        messages: [],
+        inputTokens: 12000,
+        cacheReadTokens: 0,
+        outputTokens: 600,
+        costUsd: 0.35,
+        contextPercent: 72,
+        durationMs: 2000,
+        flags: []
+      },
+      {
+        index: 1,
+        timestamp: now,
+        kind: 'command',
+        toolName: 'Bash',
+        command: 'npm test',
+        exitCode: 1,
+        stderr: 'FAIL src/auth.test.ts\nExpected 200, received 401',
+        fileChanges: [],
+        messages: [],
+        inputTokens: 14000,
+        cacheReadTokens: 0,
+        outputTokens: 600,
+        costUsd: 0.42,
+        contextPercent: 75,
+        durationMs: 2000,
+        flags: []
+      },
+      {
+        index: 2,
+        timestamp: now,
+        kind: 'command',
+        toolName: 'Bash',
+        command: 'npm test',
+        exitCode: 1,
+        stderr: 'FAIL src/auth.test.ts\nExpected 200, received 401',
+        fileChanges: [],
+        messages: [],
+        inputTokens: 16000,
+        cacheReadTokens: 0,
+        outputTokens: 600,
+        costUsd: 0.65,
+        contextPercent: 78,
+        durationMs: 2000,
+        flags: []
+      }
+    ],
+    flags: [],
+    totalCostUsd: 1.42,
+    totalTokens: 43800,
+    wastedCostUsd: 0,
+    wastedSteps: 0,
+    wastedDurationMs: 0,
+    peakContextPercent: 78,
+    fileHeat: {}
+  };
+  return analyzeSession(base, DEFAULT_SETTINGS.alerts);
+}
+
+function makeHealthySession(): Session {
+  const now = new Date().toISOString();
+  return analyzeSession(
+    {
+      id: 'sess-ok',
+      agentId: 'antigravity',
+      agentLabel: 'Antigravity',
+      workspaceName: 'api-clean',
+      sourcePath: '/tmp/api.jsonl',
+      startedAt: now,
+      updatedAt: now,
+      isLive: true,
+      steps: [
+        {
+          index: 0,
+          timestamp: now,
+          kind: 'edit',
+          toolName: 'Edit',
+          fileChanges: [{ path: 'src/routes.ts', linesAdded: 12, linesRemoved: 4 }],
+          messages: [],
+          inputTokens: 4000,
+          cacheReadTokens: 0,
+          outputTokens: 300,
+          costUsd: 0.12,
+          contextPercent: 31,
+          durationMs: 1200,
+          flags: []
+        }
+      ],
+      flags: [],
+      totalCostUsd: 0.12,
+      totalTokens: 4300,
+      wastedCostUsd: 0,
+      wastedSteps: 0,
+      wastedDurationMs: 0,
+      peakContextPercent: 31,
+      fileHeat: {}
+    },
+    DEFAULT_SETTINGS.alerts
+  );
+}
+
+const baseUi: TuiUiState = {
+  selectedIndex: 0,
+  settingsOpen: false,
+  settingsCursor: 0,
+  showDemo: false,
+  autostartEnabled: false,
+  toast: null
+};
+
+describe('pure ANSI Telemetry Cockpit TUI renderer', () => {
+  it('renders Braille dot charts, memory gauges, and half-block activity strips', () => {
+    const rows = renderBrailleChart([0, 0.1, 0.4, 0.8], 20, 3);
+    expect(rows).toHaveLength(3);
+    const joined = stripAnsi(rows.join(''));
+    expect(/[\u2800-\u28ff]/.test(joined)).toBe(true);
+
+    const mem = stripAnsi(renderMemoryBar(78, 10));
+    expect(mem).toContain('■');
+    expect(mem).toContain('□');
+
+    const strip = stripAnsi(renderActivityStrip([0.2, 0.8, 0.3, 0.9, 0.2, 0.9], 6, true));
+    expect(strip.length).toBe(6);
+  });
+
+  it('renders the Watermark Zen Alert view with centered Braille Foxback mascot, zero boxes, proof, and Rescue actions', () => {
+    const snap: FoxbackStateSnapshot = {
+      sessions: [makeFlaggedSession(), makeHealthySession()],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    const frame = renderCockpit(snap, baseUi, 108, 30);
+    const plain = stripAnsi(frame);
+
+    expect(plain).toContain('foxback');
+    expect(plain).toContain('watching');
+    expect(plain).toContain('AGENTS');
+    expect(plain).toContain('BURN');
+    expect(plain).toContain('ALERT');
+    expect(plain).toContain('Claude Code');
+    expect(plain).toContain('stripe-db');
+    expect(plain).toContain('Expected 200, received 401');
+    expect(plain).toContain('Copy Rescue Prompt');
+    expect(plain).toContain('Fresh Handoff');
+    expect(plain).toContain('Mute session');
+    // Real Braille mascot present, zero closed hand-coded boxes, zero emojis
+    expect(/[\u2800-\u28ff]/.test(plain)).toBe(true);
+    expect(plain).not.toContain('╭');
+    expect(plain).not.toContain('╰');
+    expect(/\p{Extended_Pictographic}/u.test(plain)).toBe(false);
+  });
+
+  it('renders the calm ALL CLEAR view when the selected agent is healthy', () => {
+    const snap: FoxbackStateSnapshot = {
+      sessions: [makeHealthySession()],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    const plain = stripAnsi(renderCockpit(snap, baseUi, 100, 26));
+    expect(plain).toContain('ALL CLEAR');
+    expect(plain).toContain('Running smoothly');
+  });
+
+  it('stacks panels cleanly on narrow terminals (< 90 cols) without exceeding terminal width', () => {
+    const snap: FoxbackStateSnapshot = {
+      sessions: [makeFlaggedSession()],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    const plain = stripAnsi(renderCockpit(snap, baseUi, 76, 30));
+    const lines = plain.split('\n');
+    for (const line of lines) {
+      expect(line.length).toBeLessThanOrEqual(76);
+    }
+    expect(plain).toContain('AGENTS');
+    expect(plain).toContain('ALERT');
+    expect(/[\u2800-\u28ff]/.test(plain)).toBe(true);
+  });
+
+  it('renders the in-terminal Settings overlay showing Auto-start, Pop-ups, and Dollar Cap OFF by default', () => {
+    const snap: FoxbackStateSnapshot = {
+      sessions: [makeHealthySession()],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    const plain = stripAnsi(renderCockpit(snap, { ...baseUi, settingsOpen: true }, 100, 28));
+    expect(plain).toContain('Settings');
+    expect(plain).toContain('Auto-start on Login');
+    expect(plain).toContain('OS Pop-ups');
+    expect(plain).toContain('Dollar Cap');
+    expect(plain).toContain('OFF');
+  });
+
+  it('clips long workspace names in Token Burn title on narrow terminals and scales healthy Braille chart against Y-axis max', () => {
+    const longWs = makeHealthySession();
+    longWs.workspaceName = 'super-extremely-long-monorepo-workspace-name-that-would-overflow-narrow-box';
+    longWs.steps[0].costUsd = 0.05;
+    longWs.totalCostUsd = 0.05;
+
+    const snap: FoxbackStateSnapshot = {
+      sessions: [longWs],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    const frame = renderCockpit(snap, baseUi, 60, 28);
+    const plain = stripAnsi(frame);
+    for (const line of plain.split('\n')) {
+      expect(line.length).toBeLessThanOrEqual(60);
+    }
+    // $0.05 step against $0.40 Y-axis scale must stay green, never red (\x1b[38;2;247;118;142m)
+    const chartRows = renderBrailleChart([0.05], 10, 3, 0.4);
+    expect(chartRows.join('')).not.toContain('38;2;247;118;142m');
+  });
+});

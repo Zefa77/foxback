@@ -1,0 +1,254 @@
+import { FileChange, ParseSessionMeta, Session, Step } from '../types';
+import { normalizePath, scrubSecrets } from '../privacy/scrubber';
+
+export function clipText(text: string | undefined, maxLen = 4000): string | undefined {
+  if (text === undefined) return undefined;
+  if (text.length <= maxLen) return text;
+  return text.slice(0, maxLen) + `\n... [truncated ${text.length - maxLen} chars]`;
+}
+
+export function joinPath(base: string, ...segments: string[]): string {
+  const sep = base.includes('\\') ? '\\' : '/';
+  const cleanBase = base.replace(/[\\/]+$/, '');
+  return [cleanBase, ...segments.map((s) => s.replace(/^[\\/]+|[\\/]+$/g, ''))].join(sep);
+}
+
+export function hashId(input: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+export function parseJsonlLines(raw: string): Array<Record<string, unknown>> {
+  const records: Array<Record<string, unknown>> = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        records.push(parsed as Record<string, unknown>);
+      }
+    } catch {
+      // Skip partial/mid-write or malformed lines silently
+    }
+  }
+  return records;
+}
+
+export function buildFileChange(
+  rawPath: string,
+  before?: string,
+  after?: string,
+  diff?: string
+): FileChange {
+  const cleanBefore = before !== undefined ? scrubSecrets(before) : undefined;
+  const cleanAfter = after !== undefined ? scrubSecrets(after) : undefined;
+  let cleanDiff = diff !== undefined ? scrubSecrets(diff) : undefined;
+
+  let linesAdded = 0;
+  let linesRemoved = 0;
+
+  if (!cleanDiff && (cleanBefore !== undefined || cleanAfter !== undefined)) {
+    const bLines = (cleanBefore ?? '').split(/\r?\n/);
+    const aLines = (cleanAfter ?? '').split(/\r?\n/);
+    const diffOut: string[] = [];
+    for (const l of bLines) {
+      if (l !== '' || bLines.length > 1) {
+        diffOut.push(`- ${l}`);
+        linesRemoved += 1;
+      }
+    }
+    for (const l of aLines) {
+      if (l !== '' || aLines.length > 1) {
+        diffOut.push(`+ ${l}`);
+        linesAdded += 1;
+      }
+    }
+    cleanDiff = diffOut.join('\n');
+  } else if (cleanDiff) {
+    for (const line of cleanDiff.split(/\r?\n/)) {
+      if (line.startsWith('+') && !line.startsWith('+++')) linesAdded += 1;
+      else if (line.startsWith('-') && !line.startsWith('---')) linesRemoved += 1;
+    }
+  }
+
+  return {
+    path: normalizePath(rawPath || 'unknown'),
+    before: cleanBefore,
+    after: cleanAfter,
+    diff: cleanDiff,
+    linesAdded,
+    linesRemoved
+  };
+}
+
+export function unquoteArg(val: unknown): string {
+  if (val === undefined || val === null) return '';
+  if (typeof val !== 'string') return String(val);
+  const trimmed = val.trim();
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (typeof parsed === 'string') return parsed;
+    } catch {
+      return trimmed.slice(1, -1);
+    }
+  }
+  return val;
+}
+
+export function cleanUserPrompt(raw: string | undefined): string {
+  if (!raw) return '';
+  let text = raw;
+
+  // Prefer explicit <USER_REQUEST>...</USER_REQUEST> payload (Antigravity transcripts)
+  const reqMatch = text.match(/<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i);
+  if (reqMatch && reqMatch[1]) {
+    text = reqMatch[1];
+  } else {
+    // Strip known wrapper/metadata XML blocks
+    text = text
+      .replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/gi, '')
+      .replace(/<USER_SETTINGS_CHANGE>[\s\S]*?<\/USER_SETTINGS_CHANGE>/gi, '')
+      .replace(/<SYSTEM_MESSAGE>[\s\S]*?<\/SYSTEM_MESSAGE>/gi, '')
+      .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, '')
+      .replace(/<\/?USER_REQUEST>/gi, '');
+  }
+
+  return scrubSecrets(text).trim();
+}
+
+export function cleanWorkspaceLabel(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return 'Untitled chat';
+
+  // Turn encoded Claude project paths like "C--Users-dev-projects-agent-rewind" into "agent-rewind"
+  if (/^[a-zA-Z]--/.test(trimmed)) {
+    const cleaned = trimmed.replace(/^[a-zA-Z]--/, '').replace(/^Users-[^-]+-/i, '');
+    const parts = cleaned.split('-').filter(Boolean);
+    if (parts.length > 0) {
+      // Keep last 2 segments if they look like a hyphenated project name
+      const idx = parts.findIndex((p) => p.toLowerCase() === 'projects' || p.toLowerCase() === 'repos' || p.toLowerCase() === 'code');
+      if (idx >= 0 && idx < parts.length - 1) {
+        return parts.slice(idx + 1).join('-');
+      }
+      return parts.slice(-2).join('-');
+    }
+  }
+
+  // Avoid showing raw UUIDs or "agy-34207c25" or date numbers like "08" as a chat title
+  if (/^(agy-)?[0-9a-f]{6,}$/i.test(trimmed) || /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(trimmed)) {
+    return 'Agent chat';
+  }
+  if (/^\d{1,4}$/.test(trimmed) || /^rollout-\d{4}-\d{2}-\d{2}/i.test(trimmed)) {
+    return 'Codex chat';
+  }
+
+  return trimmed;
+}
+
+export function deriveChatTitle(firstPrompt: string | undefined, fallbackWorkspace: string): string {
+  const cleaned = cleanUserPrompt(firstPrompt)
+    .replace(/\s+/g, ' ')
+    .replace(/^[#>*\-`"'\s]+/, '')
+    .trim();
+
+  if (cleaned) {
+    const maxLen = 64;
+    if (cleaned.length <= maxLen) return cleaned;
+    const cut = cleaned.slice(0, maxLen);
+    const lastSpace = cut.lastIndexOf(' ');
+    const clipped = lastSpace > 24 ? cut.slice(0, lastSpace) : cut;
+    return `${clipped.replace(/[,.;:!?-]+$/, '')}…`;
+  }
+
+  return cleanWorkspaceLabel(fallbackWorkspace);
+}
+
+export function deriveWorkspaceName(sourcePath: string, fallback = 'workspace'): string {
+  const normalized = normalizePath(sourcePath);
+  const parts = normalized.split('/').filter(Boolean);
+  if (parts.length >= 2) {
+    const parent = parts[parts.length - 2];
+    if (parent && parent !== 'logs' && parent !== 'sessions' && parent !== '.system_generated') {
+      return parent;
+    }
+  }
+  const base = parts[parts.length - 1] ?? fallback;
+  return base.replace(/\.(jsonl|json)$/i, '') || fallback;
+}
+
+export function finalizeSession(
+  meta: ParseSessionMeta,
+  agentId: string,
+  agentLabel: string,
+  workspaceName: string,
+  steps: Step[],
+  explicitTitle?: string
+): Session {
+  let totalCostUsd = 0;
+  let totalTokens = 0;
+  let peakContextPercent = 0;
+  const fileHeat: Record<string, number> = {};
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    step.index = i;
+    totalCostUsd += Number.isFinite(step.costUsd) ? step.costUsd : 0;
+    totalTokens +=
+      (step.inputTokens || 0) + (step.cacheReadTokens || 0) + (step.outputTokens || 0);
+    if (step.contextPercent > peakContextPercent) {
+      peakContextPercent = step.contextPercent;
+    }
+    for (const fc of step.fileChanges) {
+      fileHeat[fc.path] = (fileHeat[fc.path] || 0) + 1;
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const startedAt = steps[0]?.timestamp || nowIso;
+  const updatedAt = steps[steps.length - 1]?.timestamp || startedAt;
+  const resolvedWorkspace = workspaceName || deriveWorkspaceName(meta.sourcePath);
+
+  let firstUserPrompt: string | undefined;
+  for (const step of steps) {
+    if (step.kind === 'user' && step.response) {
+      firstUserPrompt = step.response;
+      break;
+    }
+    const userMsg = step.messages.find((m) => m.role === 'user' && m.content.trim());
+    if (userMsg) {
+      firstUserPrompt = userMsg.content;
+      break;
+    }
+  }
+
+  const resolvedTitle = explicitTitle?.trim()
+    ? explicitTitle.trim()
+    : deriveChatTitle(firstUserPrompt, resolvedWorkspace);
+
+  return {
+    id: meta.id,
+    agentId,
+    agentLabel,
+    title: resolvedTitle,
+    workspaceName: resolvedWorkspace,
+    sourcePath: normalizePath(meta.sourcePath),
+    startedAt,
+    updatedAt,
+    isLive: Boolean(meta.isLive),
+    steps,
+    flags: [],
+    totalCostUsd: Number(totalCostUsd.toFixed(4)),
+    totalTokens,
+    wastedCostUsd: 0,
+    wastedSteps: 0,
+    wastedDurationMs: 0,
+    peakContextPercent,
+    fileHeat
+  };
+}
