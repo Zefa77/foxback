@@ -257,4 +257,28 @@ describe('pure ANSI Telemetry Cockpit TUI renderer', () => {
     const chartRows = renderBrailleChart([0.05], 10, 3, 0.4);
     expect(chartRows.join('')).not.toContain('38;2;247;118;142m');
   });
+
+  it('renders the Step-by-step Meltdown Inspector overlay with step list, flag explanation, and stderr detail', () => {
+    const flagged = makeFlaggedSession();
+    const snap: FoxbackStateSnapshot = {
+      sessions: [flagged],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    const plain = stripAnsi(
+      renderCockpit(snap, { ...baseUi, inspectorOpen: true, inspectorCursor: 2 }, 104, 30)
+    );
+    expect(plain).toContain('Steps · stripe-db (Claude Code)');
+    expect(plain).toContain('STEP 3');
+    expect(plain).toContain('$ npm test');
+    expect(plain).toContain('Expected 200, received 401');
+    expect(plain).toContain('e export report');
+    for (const line of plain.split('\n')) {
+      expect(line.length).toBeLessThanOrEqual(104);
+    }
+  });
 });

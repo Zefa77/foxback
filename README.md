@@ -19,8 +19,8 @@ AI coding agents can silently get stuck in retry loops, burn through tokens, thr
   - **Risky Shortcuts:** `test.skip`, deleted assertions, `--no-verify`, force push, destructive `rm -rf`
   - **Context Thrash:** >85% context memory or identical-range file re-reads
   - **Net Mass Deletions:** Flags unexpected large deletions while ignoring lockfiles and normal refactors
-- **Live Terminal Telemetry Cockpit:** Monospace TUI with a live Braille token-burn graph, Active Agents list, and Problem & Fix inspector showing the exact evidence chain.
-- **1-Key Secret-Scrubbed Recovery:** Press `r` to copy a **Rescue Prompt** (nudge the current chat) or `h` for a **Fresh Handoff** (clean 0%-context recap for a new chat), with API keys and tokens automatically redacted.
+- **Live Terminal Telemetry Cockpit & Step Inspector:** Monospace TUI with a live Braille token-burn graph, Active Agents list, Problem & Fix inspector, and a full step-by-step Meltdown Inspector (press `Enter` or `i`) to walk through the exact commands, edits, and errors right before an agent broke.
+- **1-Key Secret-Scrubbed Recovery & Incident Reports:** Press `r` to copy a **Rescue Prompt**, `h` for a **Fresh Handoff**, or `e` (or `foxback export`) to save a secret-scrubbed Markdown post-mortem report.
 
 ## Quick Start (From Source)
 
@@ -43,6 +43,7 @@ foxback start            # Watch quietly in the background (no TUI)
 foxback autostart on     # Auto-start on login
 foxback test-alert       # Verify OS pop-ups work on your machine
 foxback rescue           # Copy the latest Rescue Prompt to clipboard
+foxback export [file]    # Save a scrubbed Markdown incident report (--anon hides paths)
 foxback status           # Show live agents and active problems
 foxback stop             # Stop Foxback (stays stopped until started again)
 ```
@@ -57,7 +58,7 @@ foxback stop             # Stop Foxback (stays stopped until started again)
 
 ```bash
 cd desktop
-npm test          # Run Vitest unit suite (47 tests)
+npm test          # Run Vitest unit suite (49 tests)
 npm run typecheck # TypeScript type checking
 npm run build     # Build CLI + TUI
 ```

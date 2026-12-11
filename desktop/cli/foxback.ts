@@ -13,7 +13,7 @@ import {
   stopOsManagedService
 } from './autostart';
 import { copyToClipboard } from './clipboard';
-import { parseCliCommand, pickRescueTargetSession } from './commands';
+import { parseCliCommand, pickExportTargetSession, pickRescueTargetSession, writeIncidentReport } from './commands';
 import { sendTestNotification } from './notify';
 import { startFoxbackServer } from './server';
 import {
@@ -178,6 +178,38 @@ async function cmdRescue(): Promise<void> {
   }
 }
 
+async function cmdExport(args: string[]): Promise<void> {
+  const rec = readDaemonRecord();
+  if (!rec) {
+    console.log('Foxback is not running. Start it with: foxback start');
+    return;
+  }
+  const health = await fetchHealth(rec.url);
+  if (!health?.ok) {
+    console.log('Foxback daemon is not reachable. Start it with: foxback start');
+    return;
+  }
+
+  const res = await fetch(`${rec.url}/api/state`);
+  if (!res.ok) {
+    console.error('Could not read Foxback state.');
+    process.exit(1);
+  }
+
+  const snap = (await res.json()) as FoxbackStateSnapshot;
+  const target = pickExportTargetSession(snap.sessions, snap.dismissedSessionIds);
+  if (!target) {
+    console.log('No tracked sessions found to export yet.');
+    return;
+  }
+
+  const hidePaths = args.includes('--anon') || args.includes('--hide-paths');
+  const outputPath = args.find((a) => !a.startsWith('-'));
+  const saved = writeIncidentReport(target, { outputPath, hidePaths });
+  console.log(`Saved scrubbed incident report for ${target.agentLabel} (${target.workspaceName}):`);
+  console.log(`  ${saved.filePath}`);
+}
+
 async function cmdAutostart(subArg?: string): Promise<void> {
   const action = (subArg ?? 'status').toLowerCase();
   if (action === 'on' || action === 'enable') {
@@ -330,6 +362,7 @@ function printUsage(): void {
   console.log('  foxback                      Open the live Telemetry Cockpit TUI');
   console.log('  foxback start                Start watching quietly in the background');
   console.log('  foxback rescue               Copy the latest Rescue Prompt to clipboard');
+  console.log('  foxback export [file]        Save a scrubbed Markdown incident report (--anon hides paths)');
   console.log('  foxback autostart [on|off]   Start automatically on login (global install only)');
   console.log('  foxback test-alert           Send a test OS pop-up notification');
   console.log('  foxback status               Show watcher status and active problems');
@@ -349,6 +382,9 @@ async function main(): Promise<void> {
       break;
     case 'rescue':
       await cmdRescue();
+      break;
+    case 'export':
+      await cmdExport(parsed.args);
       break;
     case 'autostart':
       await cmdAutostart(parsed.args[0]);

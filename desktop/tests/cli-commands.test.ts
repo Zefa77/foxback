@@ -1,5 +1,13 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { parseCliCommand, pickRescueTargetSession } from '../cli/commands';
+import {
+  parseCliCommand,
+  pickExportTargetSession,
+  pickRescueTargetSession,
+  writeIncidentReport
+} from '../cli/commands';
 import { DEFAULT_SETTINGS, Session } from '../src/core/types';
 import { analyzeSession } from '../src/core/analyzer/registry';
 
@@ -78,6 +86,8 @@ describe('CLI command routing & rescue target selection', () => {
     expect(parseCliCommand([])).toEqual({ command: 'tui', args: [] });
     expect(parseCliCommand(['start'])).toEqual({ command: 'start', args: [] });
     expect(parseCliCommand(['rescue'])).toEqual({ command: 'rescue', args: [] });
+    expect(parseCliCommand(['export', '--anon'])).toEqual({ command: 'export', args: ['--anon'] });
+    expect(parseCliCommand(['report', 'out.md'])).toEqual({ command: 'export', args: ['out.md'] });
     expect(parseCliCommand(['autostart', 'on'])).toEqual({ command: 'autostart', args: ['on'] });
     expect(parseCliCommand(['test-alert'])).toEqual({ command: 'test-alert', args: [] });
     expect(parseCliCommand(['status'])).toEqual({ command: 'status', args: [] });
@@ -97,5 +107,26 @@ describe('CLI command routing & rescue target selection', () => {
     expect(pickRescueTargetSession([expired, liveHealthy])?.id).toBeUndefined();
     expect(pickRescueTargetSession([expired, recentPinned, liveHealthy])?.id).toBe('pinned-flagged');
     expect(pickRescueTargetSession([recentPinned, liveFlagged])?.id).toBe('live-bad');
+  });
+
+  it('picks export target session and writes a scrubbed Markdown incident report', () => {
+    const liveHealthy = makeSession({ id: 'live-ok', isLive: true, minutesAgo: 1, flagged: false });
+    const liveFlagged = makeSession({ id: 'live-bad', isLive: true, minutesAgo: 2, flagged: true });
+
+    expect(pickExportTargetSession([liveHealthy])?.id).toBe('live-ok');
+    expect(pickExportTargetSession([liveHealthy, liveFlagged])?.id).toBe('live-bad');
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'foxback-export-'));
+    try {
+      const saved = writeIncidentReport(liveFlagged, { cwd: tmpDir, hidePaths: true });
+      expect(saved.fileName).toMatch(/^foxback-report-live-bad-\d{4}-\d{2}-\d{2}\.md$/);
+      expect(fs.existsSync(saved.filePath)).toBe(true);
+      const diskContent = fs.readFileSync(saved.filePath, 'utf8');
+      expect(diskContent).toContain('# Foxback Post-Mortem');
+      expect(diskContent).toContain('## Meltdown Flags');
+      expect(diskContent).toContain('## Timeline Summary');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

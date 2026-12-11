@@ -1,5 +1,6 @@
 import { FoxbackStateSnapshot, MeltdownFlag, Session } from '../../src/core/types';
 import { explainFlagPlainly } from '../../src/core/chat-view';
+import { describeStep } from '../../src/core/step-summary';
 import { buildRescuePrompt } from '../../src/core/rescue/prompt-builder';
 import { FLAGGED_PIN_MS } from '../watcher';
 import { renderBrailleChart } from './braille';
@@ -12,6 +13,8 @@ export interface TuiUiState {
   selectedIndex: number;
   settingsOpen: boolean;
   settingsCursor: number;
+  inspectorOpen?: boolean;
+  inspectorCursor?: number;
   showDemo: boolean;
   autostartEnabled: boolean;
   toast: string | null;
@@ -324,9 +327,11 @@ function renderBottomFooter(
     return;
   }
 
-  const leftHints = hasAlert
-    ? '↑↓ switch   r rescue   h handoff   m mute   c clear   s settings   q hide'
-    : '↑↓ switch   d demo   s settings   p pause   q hide to background';
+  const leftHints = ui.inspectorOpen
+    ? '↑↓ step   r rescue   h handoff   e export report   esc back'
+    : hasAlert
+    ? '↑↓ switch   ↵ inspect   r rescue   h handoff   e export   s settings   q hide'
+    : '↑↓ switch   ↵ inspect   e export   d demo   s settings   p pause   q hide';
   const rightTag = '100% local';
 
   if (w >= leftHints.length + rightTag.length + 5) {
@@ -373,6 +378,126 @@ function renderSettingsOverlay(
   const closeRow = Math.min(canvas.height - 3, startRow + 4 + rows.length);
   canvas.putText(closeRow, startCol + 2, 'Close Settings', C_SUB);
   canvas.putText(closeRow, startCol + colW - 7, 'esc / s', C_ORANGE);
+}
+
+function renderStepInspectorOverlay(
+  canvas: TerminalCanvas,
+  session: Session | undefined,
+  ui: TuiUiState
+): void {
+  const col = 2;
+  const colW = canvas.width - 4;
+  const maxRow = canvas.height - 3;
+
+  if (!session || session.steps.length === 0) {
+    canvas.putText(3, col, 'Step Inspector', `${BOLD}${C_ORANGE}`);
+    canvas.drawHairline(4, col, col + colW - 1);
+    canvas.putText(6, col, 'No steps recorded for this session yet.', C_SUB, colW);
+    return;
+  }
+
+  const steps = session.steps;
+  const cursor = Math.max(0, Math.min(ui.inspectorCursor ?? steps.length - 1, steps.length - 1));
+  const activeStep = steps[cursor];
+
+  const headerTitle = `Steps · ${session.workspaceName} (${session.agentLabel})`;
+  const headerMeta = `${steps.length} steps · $${session.totalCostUsd.toFixed(2)}`;
+  canvas.putText(2, col, truncateText(headerTitle, Math.max(12, colW - headerMeta.length - 2)), `${BOLD}${C_ORANGE}`);
+  canvas.putText(2, col + colW - headerMeta.length, headerMeta, C_DIM);
+  canvas.drawHairline(3, col, col + colW - 1);
+
+  // Split vertical space: scrollable step list on top, selected step detail below
+  const totalBodyRows = Math.max(6, maxRow - 4);
+  const listHeight = Math.max(3, Math.min(steps.length, Math.floor(totalBodyRows * 0.52)));
+  const half = Math.floor(listHeight / 2);
+  let winStart = Math.max(0, cursor - half);
+  if (winStart + listHeight > steps.length) {
+    winStart = Math.max(0, steps.length - listHeight);
+  }
+  const winEnd = Math.min(steps.length, winStart + listHeight);
+
+  let r = 4;
+  for (let i = winStart; i < winEnd; i++) {
+    if (r >= maxRow) break;
+    const step = steps[i];
+    const isSel = i === cursor;
+    const hasRed = step.flags.some((f) => f.severity === 'red');
+    const hasYellow = step.flags.some((f) => f.severity === 'yellow');
+    const desc = describeStep(step);
+    const numStr = `#${String(i + 1).padStart(2, ' ')}`;
+    const badge = hasRed ? ' [RED]' : hasYellow ? ' [WARN]' : '';
+    const rightMeta = `$${step.costUsd.toFixed(2)}  ${step.contextPercent}%`;
+    const mainMax = Math.max(10, colW - numStr.length - rightMeta.length - badge.length - 6);
+    const summaryText = desc.subtitle ? `${desc.title}: ${desc.subtitle}` : desc.title;
+
+    canvas.setCell(r, col, isSel ? '█' : '▎', isSel ? C_ORANGE : hasRed ? C_RED : C_LINE);
+    canvas.putText(r, col + 2, numStr, isSel ? `${BOLD}${C_ORANGE}` : C_DIM);
+    const bodyCol = col + 2 + numStr.length + 1;
+    canvas.putText(r, bodyCol, truncateText(summaryText, mainMax), isSel ? `${BOLD}${C_WHITE}` : hasRed ? C_RED : C_SUB);
+    if (badge) {
+      const badgeCol = Math.min(col + colW - rightMeta.length - badge.length - 1, bodyCol + Math.min(summaryText.length, mainMax));
+      canvas.putText(r, badgeCol, badge, hasRed ? `${BOLD}${C_RED}` : C_YELLOW);
+    }
+    canvas.putText(r, col + colW - rightMeta.length, rightMeta, isSel ? C_WHITE : C_DIM);
+    r += 1;
+  }
+
+  if (r + 1 < maxRow) {
+    canvas.drawHairline(r, col, col + colW - 1);
+    r += 1;
+  }
+
+  // Detail pane for activeStep
+  if (r < maxRow) {
+    const desc = describeStep(activeStep);
+    const stepHeader = `STEP ${cursor + 1} · ${activeStep.toolName.toUpperCase()} · ${desc.title}`;
+    canvas.putText(r++, col, truncateText(stepHeader, colW), `${BOLD}${C_WHITE}`);
+  }
+
+  const topStepFlag = activeStep.flags.find((f) => f.severity === 'red') ?? activeStep.flags[0];
+  if (topStepFlag && r < maxRow) {
+    const plain = explainFlagPlainly(topStepFlag);
+    canvas.putText(r++, col, truncateText(`! ${plain.headline}`, colW), topStepFlag.severity === 'red' ? `${BOLD}${C_RED}` : C_YELLOW);
+    for (const line of wrapPlain(plain.explanation, colW, 2)) {
+      if (r >= maxRow) break;
+      canvas.putText(r++, col, line, C_SUB);
+    }
+  }
+
+  if (activeStep.command && r < maxRow) {
+    canvas.putText(r++, col, truncateText(`$ ${activeStep.command}`, colW), C_CYAN);
+  }
+  if (activeStep.stderr && r < maxRow) {
+    for (const line of wrapPlain(`stderr: ${activeStep.stderr}`, colW, 3)) {
+      if (r >= maxRow) break;
+      canvas.putText(r++, col, line, C_RED);
+    }
+  } else if (activeStep.stdout && r < maxRow) {
+    for (const line of wrapPlain(`stdout: ${activeStep.stdout}`, colW, 2)) {
+      if (r >= maxRow) break;
+      canvas.putText(r++, col, line, C_SUB);
+    }
+  }
+  if (activeStep.fileChanges.length > 0 && r < maxRow) {
+    const fc = activeStep.fileChanges[0];
+    canvas.putText(
+      r++,
+      col,
+      truncateText(`edit: ${fc.path} (+${fc.linesAdded} / -${fc.linesRemoved})`, colW),
+      C_GREEN
+    );
+  }
+  if (activeStep.readTarget && r < maxRow) {
+    const range = activeStep.readRange ? `:${activeStep.readRange}` : '';
+    canvas.putText(r++, col, truncateText(`read: ${activeStep.readTarget}${range}`, colW), C_SUB);
+  }
+  const note = activeStep.thought || activeStep.response;
+  if (note && r < maxRow) {
+    for (const line of wrapPlain(note, colW, Math.max(1, maxRow - r))) {
+      if (r >= maxRow) break;
+      canvas.putText(r++, col, line, C_DIM);
+    }
+  }
 }
 
 function renderActionRow(
@@ -622,7 +747,7 @@ export function renderCockpit(
   const canvas = new TerminalCanvas(width, height);
 
   // Layer 1: Centered real Foxback Braille watermark in the background (wide terminals)
-  if (!ui.settingsOpen && width >= 90) {
+  if (!ui.settingsOpen && !ui.inspectorOpen && width >= 90) {
     const mascot = height >= 26 ? FOXBACK_MASCOT_WIDE : FOXBACK_MASCOT_COMPACT;
     const mRow = Math.max(2, Math.floor((height - mascot.height) / 2));
     const mCol = Math.max(0, Math.floor((width - mascot.width) / 2));
@@ -634,6 +759,8 @@ export function renderCockpit(
 
   if (ui.settingsOpen) {
     renderSettingsOverlay(canvas, snapshot, ui);
+  } else if (ui.inspectorOpen) {
+    renderStepInspectorOverlay(canvas, selected, ui);
   } else if (width >= 90) {
     const leftW = Math.min(30, Math.max(24, Math.floor(width * 0.27)));
     const rightW = Math.min(42, Math.max(34, Math.floor(width * 0.37)));

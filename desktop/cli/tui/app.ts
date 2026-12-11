@@ -1,6 +1,7 @@
 import { AppSettings, DEFAULT_SETTINGS, FoxbackStateSnapshot } from '../../src/core/types';
 import { buildRescuePrompt } from '../../src/core/rescue/prompt-builder';
 import { copyToClipboard } from '../clipboard';
+import { writeIncidentReport } from '../commands';
 import { disableAutostart, enableAutostart, getAutostartStatus } from '../autostart';
 import { getDisplaySessions, getSettingsRows, renderCockpit, TuiUiState } from './render';
 
@@ -40,6 +41,8 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
     selectedIndex: 0,
     settingsOpen: false,
     settingsCursor: 0,
+    inspectorOpen: false,
+    inspectorCursor: 0,
     showDemo: false,
     autostartEnabled: getAutostartStatus().enabled,
     toast: null
@@ -197,8 +200,69 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
       const sessions = getDisplaySessions(snapshot, ui.showDemo);
       const selected = sessions[Math.max(0, Math.min(ui.selectedIndex, Math.max(0, sessions.length - 1)))];
 
+      const exportSelectedReport = () => {
+        if (!selected) return;
+        try {
+          const saved = writeIncidentReport(selected);
+          showToast(`Saved report: ${saved.fileName}`, 3200);
+        } catch (err) {
+          showToast(`Export error: ${err instanceof Error ? err.message : String(err)}`, 3200);
+        }
+      };
+
+      if (ui.inspectorOpen) {
+        const stepCount = selected?.steps.length ?? 0;
+        if (chunk === '\x1b' || chunk === 'i' || chunk === 'I' || chunk === 'q' || chunk === '\x7f' || chunk === '\b') {
+          ui.inspectorOpen = false;
+          draw();
+          return;
+        }
+        if ((chunk === '\x1b[A' || chunk === 'k') && stepCount > 0) {
+          ui.inspectorCursor = Math.max(0, (ui.inspectorCursor ?? 0) - 1);
+          draw();
+          return;
+        }
+        if ((chunk === '\x1b[B' || chunk === 'j') && stepCount > 0) {
+          ui.inspectorCursor = Math.min(stepCount - 1, (ui.inspectorCursor ?? 0) + 1);
+          draw();
+          return;
+        }
+        if ((chunk === 'r' || chunk === 'R') && selected) {
+          const prompt = buildRescuePrompt(selected, ui.inspectorCursor ?? Math.max(0, stepCount - 1), {
+            mode: 'nudge'
+          });
+          const res = copyToClipboard(prompt);
+          showToast(res.ok ? 'Copied Rescue Prompt for step' : `Clipboard error: ${res.error}`);
+          return;
+        }
+        if ((chunk === 'h' || chunk === 'H') && selected) {
+          const prompt = buildRescuePrompt(selected, ui.inspectorCursor ?? Math.max(0, stepCount - 1), {
+            mode: 'fresh'
+          });
+          const res = copyToClipboard(prompt);
+          showToast(res.ok ? 'Copied Fresh Handoff for step' : `Clipboard error: ${res.error}`);
+          return;
+        }
+        if (chunk === 'e' || chunk === 'E') {
+          exportSelectedReport();
+          return;
+        }
+        return;
+      }
+
       if (chunk === 'q' || chunk === 'Q') {
         finish();
+        return;
+      }
+      if ((chunk === '\r' || chunk === '\n' || chunk === 'i' || chunk === 'I') && selected) {
+        const topFlag = selected.flags.find((f) => f.severity === 'red') ?? selected.flags[0];
+        ui.inspectorCursor = topFlag?.stepIndex ?? Math.max(0, selected.steps.length - 1);
+        ui.inspectorOpen = true;
+        draw();
+        return;
+      }
+      if ((chunk === 'e' || chunk === 'E') && selected) {
+        exportSelectedReport();
         return;
       }
       if (chunk === 's' || chunk === 'S') {
