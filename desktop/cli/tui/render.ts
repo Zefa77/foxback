@@ -265,6 +265,16 @@ export function getSettingsRows(snapshot: FoxbackStateSnapshot, autostartEnabled
       id: 'antigravity',
       label: 'Watch Antigravity',
       value: snapshot.settings.watchers.antigravity?.enabled !== false ? 'ON' : 'OFF'
+    },
+    {
+      id: 'gemini',
+      label: 'Watch Gemini CLI',
+      value: snapshot.settings.watchers.gemini?.enabled !== false ? 'ON' : 'OFF'
+    },
+    {
+      id: 'cursor',
+      label: 'Watch Cursor',
+      value: snapshot.settings.watchers.cursor?.enabled !== false ? 'ON' : 'OFF'
     }
   ];
 }

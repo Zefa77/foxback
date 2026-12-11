@@ -48,8 +48,11 @@ function collectJsonlFiles(
         stack.push(full);
       } else if (entry.isFile()) {
         const lower = entry.name.toLowerCase();
+        const fullLower = full.replace(/\\/g, '/').toLowerCase();
         if (!lower.endsWith('.jsonl')) continue;
         if (agentId === 'antigravity' && lower !== 'transcript.jsonl') continue;
+        if (agentId === 'gemini' && !fullLower.includes('/chats/')) continue;
+        if (agentId === 'cursor' && !fullLower.includes('/agent-transcripts/')) continue;
         try {
           const stat = fs.statSync(full);
           if (stat.size === 0) continue;
@@ -208,9 +211,11 @@ export class SessionWatcher {
         ignored: (filePath, stats) => {
           if (filePath.includes('node_modules') || filePath.includes('.git')) return true;
           if (stats?.isFile()) {
-            const lower = filePath.toLowerCase();
+            const lower = filePath.replace(/\\/g, '/').toLowerCase();
             if (!lower.endsWith('.jsonl')) return true;
             if (plugin.id === 'antigravity' && !lower.endsWith('transcript.jsonl')) return true;
+            if (plugin.id === 'gemini' && !lower.includes('/chats/')) return true;
+            if (plugin.id === 'cursor' && !lower.includes('/agent-transcripts/')) return true;
           }
           return false;
         },
@@ -219,9 +224,11 @@ export class SessionWatcher {
 
       const handle = (filePath: string) => {
         if (this.paused) return;
-        const lower = filePath.toLowerCase();
+        const lower = filePath.replace(/\\/g, '/').toLowerCase();
         if (!lower.endsWith('.jsonl')) return;
         if (plugin.id === 'antigravity' && !lower.endsWith('transcript.jsonl')) return;
+        if (plugin.id === 'gemini' && !lower.includes('/chats/')) return;
+        if (plugin.id === 'cursor' && !lower.includes('/agent-transcripts/')) return;
         void this.ingestFile(filePath, plugin.id, true, true);
       };
 

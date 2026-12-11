@@ -1,6 +1,6 @@
 # Foxback
 
-> A **terminal-native background smoke detector & Telemetry Cockpit for AI coding agents** (Claude Code, Codex CLI, and Antigravity) — 100% local, zero servers, zero browser tabs, $0 to run.
+> A **terminal-native background smoke detector & Telemetry Cockpit for AI coding agents** (Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor) — 100% local, zero servers, zero browser tabs, $0 to run.
 
 ![Foxback Terminal Telemetry Cockpit](assets/preview-terminal.svg)
 
@@ -49,7 +49,7 @@ foxback stop             # Stop Foxback (stays stopped until started again)
 
 ## Project Structure
 
-- `desktop/` — TypeScript CLI, background daemon, log parsers (Claude Code, Codex CLI, Antigravity), meltdown analyzer, secret scrubber, and terminal TUI
+- `desktop/` — TypeScript CLI, background daemon, log parsers (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor), meltdown analyzer, secret scrubber, and terminal TUI
 - `index.html`, `styles.css`, `app.js`, `assets/` — Static landing page
 - `docs/` — Product design ([docs/design.md](docs/design.md)) and v1 specification ([docs/v1-spec.md](docs/v1-spec.md))
 
@@ -57,7 +57,7 @@ foxback stop             # Stop Foxback (stays stopped until started again)
 
 ```bash
 cd desktop
-npm test          # Run Vitest unit suite (45 tests)
+npm test          # Run Vitest unit suite (47 tests)
 npm run typecheck # TypeScript type checking
 npm run build     # Build CLI + TUI
 ```

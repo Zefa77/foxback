@@ -112,7 +112,9 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
         return;
       case 'claude':
       case 'codex':
-      case 'antigravity': {
+      case 'antigravity':
+      case 'gemini':
+      case 'cursor': {
         const cur = next.watchers[row.id] ?? { enabled: true, customDir: '' };
         next.watchers[row.id] = { ...cur, enabled: !cur.enabled };
         saveSettingsUpdate(next);

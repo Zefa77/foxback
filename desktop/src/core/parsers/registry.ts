@@ -2,13 +2,17 @@ import { AgentId, AgentPlugin, Session } from '../types';
 import { claudePlugin } from './claude';
 import { codexPlugin } from './codex';
 import { antigravityPlugin } from './antigravity';
+import { geminiPlugin } from './gemini';
+import { cursorPlugin } from './cursor';
 import { parseOpenJson } from './open-json';
 import { hashId } from './helpers';
 
 export const AGENT_PLUGINS: AgentPlugin[] = [
   claudePlugin,
   codexPlugin,
-  antigravityPlugin
+  antigravityPlugin,
+  geminiPlugin,
+  cursorPlugin
 ];
 
 export function getAgentPlugin(id: AgentId): AgentPlugin | undefined {

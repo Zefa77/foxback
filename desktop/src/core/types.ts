@@ -148,7 +148,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   watchers: {
     claude: { enabled: true, customDir: '' },
     codex: { enabled: true, customDir: '' },
-    antigravity: { enabled: true, customDir: '' }
+    antigravity: { enabled: true, customDir: '' },
+    gemini: { enabled: true, customDir: '' },
+    cursor: { enabled: true, customDir: '' }
   },
   alerts: {
     notificationsEnabled: true,

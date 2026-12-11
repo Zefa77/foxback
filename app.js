@@ -200,7 +200,7 @@
     global: {
       heading: "Always-on terminal watchdog",
       tag: "RECOMMENDED",
-      desc: "Installs the Foxback CLI and Telemetry Cockpit once on your machine. Auto-discovers Claude Code, Codex CLI, and Antigravity sessions with zero config.",
+      desc: "Installs the Foxback CLI and Telemetry Cockpit once on your machine. Auto-discovers Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor sessions with zero config.",
       meta: "macOS, Windows, Linux · Node 18+ · Zero bytes uploaded",
       codeLabel: "TERMINAL · ONE COMMAND",
       cmd: "npm install -g foxback",

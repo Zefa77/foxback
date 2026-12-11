@@ -4,9 +4,9 @@ import { getBuiltInSamples } from '../src/core/samples/built-in';
 import { describeStep, groupStepsForFeed } from '../src/core/step-summary';
 
 describe('agent parsers & built-in samples', () => {
-  it('registers Claude Code, Codex CLI, and Antigravity plug-ins', () => {
+  it('registers Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor plug-ins', () => {
     const ids = AGENT_PLUGINS.map((p) => p.id);
-    expect(ids).toEqual(['claude', 'codex', 'antigravity']);
+    expect(ids).toEqual(['claude', 'codex', 'antigravity', 'gemini', 'cursor']);
   });
 
   it('parses Claude Code JSONL with edits, bash commands, usage, and secret scrubbing', () => {
@@ -246,5 +246,124 @@ describe('agent parsers & built-in samples', () => {
       expect(grouped[1].label).toBe('Read 2 files');
     }
     expect(describeStep(session.steps[0]).title).toBe('You asked');
+  });
+
+  it('parses Gemini CLI JSONL transcripts with toolCalls, tokens, and secret scrubbing', () => {
+    const raw = [
+      JSON.stringify({
+        type: 'session_metadata',
+        projectName: 'ubc-portal',
+        model: 'gemini-2.5-pro'
+      }),
+      JSON.stringify({
+        type: 'user',
+        timestamp: '2026-12-11T10:00:00Z',
+        content: 'Fix the login redirect bug'
+      }),
+      JSON.stringify({
+        type: 'gemini',
+        timestamp: '2026-12-11T10:00:05Z',
+        model: 'gemini-2.5-pro',
+        tokens: { input: 15000, cached: 5000, output: 400 },
+        thoughts: 'Inspecting auth.ts with token AIzaSyFakeSecretKey123456789012345',
+        toolCalls: [
+          {
+            name: 'replace',
+            args: {
+              file_path: 'src/auth.ts',
+              old_string: 'return "/home";',
+              new_string: 'return "/dashboard";'
+            },
+            status: 'ok'
+          },
+          {
+            name: 'run_shell_command',
+            args: { command: 'npm test' },
+            status: 'error',
+            error: 'FAIL auth.test.ts'
+          }
+        ]
+      })
+    ].join('\n');
+
+    const session = parseSessionContent(
+      raw,
+      'C:/Users/dev/.gemini/tmp/ubc-portal/chats/session-2026-12-11T10-00-abc.jsonl'
+    );
+    expect(session.agentId).toBe('gemini');
+    expect(session.agentLabel).toBe('Gemini CLI');
+    expect(session.workspaceName).toBe('ubc-portal');
+    expect(session.title).toBe('Fix the login redirect bug');
+    expect(session.steps).toHaveLength(3);
+    expect(session.steps[0].kind).toBe('user');
+    expect(session.steps[1].kind).toBe('edit');
+    expect(session.steps[1].fileChanges[0].path).toBe('src/auth.ts');
+    expect(session.steps[1].thought).not.toContain('AIzaSyFakeSecretKey');
+    expect(session.steps[2].kind).toBe('command');
+    expect(session.steps[2].exitCode).toBe(1);
+    expect(session.steps[2].stderr).toContain('FAIL');
+    expect(session.totalCostUsd).toBeGreaterThan(0);
+  });
+
+  it('parses Cursor agent-transcripts JSONL with edits, terminal commands, and tool results', () => {
+    const raw = [
+      JSON.stringify({
+        timestamp: '2026-12-11T11:00:00Z',
+        role: 'user',
+        content: 'Refactor checkout validation'
+      }),
+      JSON.stringify({
+        timestamp: '2026-12-11T11:00:04Z',
+        role: 'assistant',
+        model: 'claude-3-7-sonnet',
+        usage: { input_tokens: 18000, output_tokens: 550 },
+        content: [
+          {
+            type: 'tool_use',
+            id: 'c1',
+            name: 'search_replace',
+            input: {
+              file_path: 'src/checkout.ts',
+              old_string: 'if (total < 0) return;',
+              new_string: 'if (total <= 0) throw new Error("Invalid total");'
+            }
+          },
+          {
+            type: 'tool_use',
+            id: 'c2',
+            name: 'run_terminal_cmd',
+            input: { command: 'npm run test' }
+          }
+        ]
+      }),
+      JSON.stringify({
+        timestamp: '2026-12-11T11:00:09Z',
+        role: 'user',
+        content: [
+          {
+            type: 'tool_result',
+            tool_use_id: 'c2',
+            is_error: true,
+            content: 'Error: checkout.test.ts failed'
+          }
+        ]
+      })
+    ].join('\n');
+
+    const session = parseSessionContent(
+      raw,
+      'C:/Users/dev/.cursor/projects/Users-dev-checkout-app/agent-transcripts/session-1.jsonl'
+    );
+    expect(session.agentId).toBe('cursor');
+    expect(session.agentLabel).toBe('Cursor');
+    expect(session.workspaceName).toBe('checkout-app');
+    expect(session.title).toBe('Refactor checkout validation');
+    expect(session.steps).toHaveLength(2);
+    expect(session.steps[0].kind).toBe('edit');
+    expect(session.steps[0].fileChanges[0].path).toBe('src/checkout.ts');
+    expect(session.steps[1].kind).toBe('command');
+    expect(session.steps[1].exitCode).toBe(1);
+    expect(session.steps[1].stderr).toContain('failed');
+    expect(session.totalCostUsd).toBeGreaterThan(0);
   });
 });
