@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-label="Foxback Terminal Telemetry Cockpit watching Claude Code, Codex CLI, and Antigravity">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-label="Foxback Terminal Telemetry Cockpit watching Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor">
   <defs>
     <linearGradient id="term-bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#0f1219"/>
@@ -72,31 +72,31 @@
     <text x="75.6" y="241.3" fill="rgb(138,146,170)" xml:space="preserve">billing-worker</text>
     <text x="287.2" y="241.3" fill="rgb(78,86,110)" xml:space="preserve">$2.36</text>
     <text x="756.4" y="241.3" fill="rgb(244,96,116)" xml:space="preserve">Memory reached 88% at step 7</text>
-    <text x="75.6" y="261.3" fill="rgb(78,86,110)" xml:space="preserve">Codex CLI · Alert · 93%</text>
+    <text x="75.6" y="261.3" fill="rgb(78,86,110)" xml:space="preserve">Cursor · Alert · 93%</text>
     <text x="756.4" y="281.3" fill="rgb(78,86,110)" font-weight="700" xml:space="preserve">RESCUE</text>
     <text x="75.6" y="301.3" fill="rgb(138,146,170)" xml:space="preserve">foxback-cli</text>
     <text x="287.2" y="301.3" fill="rgb(78,86,110)" xml:space="preserve">$0.18</text>
     <text x="756.4" y="301.3" fill="rgb(125,207,255)" xml:space="preserve">&gt; Stop and rewind your approach back to</text>
-    <text x="75.6" y="321.3" fill="rgb(78,86,110)" xml:space="preserve">Antigravity · Healthy · 28%</text>
+    <text x="75.6" y="321.3" fill="rgb(78,86,110)" xml:space="preserve">Gemini CLI · Healthy · 28%</text>
     <text x="756.4" y="321.3" fill="rgb(125,207,255)" xml:space="preserve">&gt; Step 7 (Edit). Do not repeat these</text>
     <text x="756.4" y="361.3" fill="rgb(236,239,246)" font-weight="700" xml:space="preserve">Copy Rescue Prompt</text>
     <text x="1133.6" y="361.3" fill="rgb(249,115,22)" font-weight="700" xml:space="preserve">r</text>
     <text x="57.2" y="381.3" fill="rgb(78,86,110)" font-weight="700" xml:space="preserve">BURN</text>
     <text x="756.4" y="381.3" fill="rgb(138,146,170)" xml:space="preserve">Fresh Handoff</text>
     <text x="1133.6" y="381.3" fill="rgb(249,115,22)" xml:space="preserve">h</text>
-    <text x="756.4" y="401.3" fill="rgb(138,146,170)" xml:space="preserve">Mute session</text>
-    <text x="1133.6" y="401.3" fill="rgb(249,115,22)" xml:space="preserve">m</text>
-    <text x="756.4" y="421.3" fill="rgb(138,146,170)" xml:space="preserve">Settings</text>
-    <text x="1133.6" y="421.3" fill="rgb(249,115,22)" xml:space="preserve">s</text>
+    <text x="756.4" y="401.3" fill="rgb(138,146,170)" xml:space="preserve">Inspect steps</text>
+    <text x="1133.6" y="401.3" fill="rgb(249,115,22)" xml:space="preserve">↵</text>
+    <text x="756.4" y="421.3" fill="rgb(138,146,170)" xml:space="preserve">Export report</text>
+    <text x="1133.6" y="421.3" fill="rgb(249,115,22)" xml:space="preserve">e</text>
     <text x="57.2" y="441.3" fill="rgb(78,86,110)" xml:space="preserve">10m</text>
     <text x="287.2" y="441.3" fill="rgb(78,86,110)" xml:space="preserve">now</text>
     <text x="48.0" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">↑↓ switch</text>
-    <text x="158.4" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">r rescue</text>
-    <text x="259.6" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">h handoff</text>
-    <text x="370.0" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">m mute</text>
-    <text x="452.8" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">c clear</text>
-    <text x="544.8" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">s settings</text>
-    <text x="664.4" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">q hide</text>
+    <text x="158.4" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">↵ inspect</text>
+    <text x="268.8" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">r rescue</text>
+    <text x="370.0" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">h handoff</text>
+    <text x="480.4" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">e export</text>
+    <text x="581.6" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">s settings</text>
+    <text x="701.2" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">q hide</text>
     <text x="1060.0" y="661.3" fill="rgb(78,86,110)" xml:space="preserve">100% local</text>
   </g>
 </svg>
