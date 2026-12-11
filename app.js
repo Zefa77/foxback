@@ -210,7 +210,7 @@
       heading: "Run in the foreground or background",
       tag: "CLI COMMANDS",
       desc: "Open the live Telemetry Cockpit anytime, run silently in the background, test OS pop-ups, or grab the latest Rescue Prompt from any shell.",
-      meta: "foxback · foxback start · foxback rescue · foxback status · foxback stop",
+      meta: "foxback · foxback start · foxback rescue · foxback export · foxback status · foxback stop",
       codeLabel: "WATCH QUIETLY & AUTO-START ON LOGIN",
       cmd: "foxback start && foxback autostart on",
       sub: "Run foxback test-alert to verify OS pop-ups, or foxback stop to pause watching."
