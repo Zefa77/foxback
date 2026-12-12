@@ -1,30 +1,85 @@
+<div align="center">
+
+<img src="assets/logo-transparent.png" alt="Foxback mascot" width="84" height="84" />
+
 # Foxback
 
-> **Local terminal watchdog for AI coding agents.** Catch retry loops, token spikes, and risky edits across Claude Code, Codex, Cursor, Gemini CLI & Antigravity — 100% local, zero servers, $0 to run.
+**The terminal smoke detector for AI coding agents.**
 
-![Foxback Terminal Telemetry Cockpit](assets/preview-terminal.svg)
+Catch retry loops, thinking spirals, token spikes, and risky edits across **Claude Code, Codex CLI, Cursor, Gemini CLI, and Antigravity** — 100% local, zero servers, $0 to run.
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-f97316.svg)](LICENSE)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](#quickstart)
+[![100% Local](https://img.shields.io/badge/Network-Zero%20Telemetry-111827.svg)](#privacy--safety)
+[![OS](https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-38bdf8.svg)](#quickstart)
+
+[Quickstart](#quickstart) · [What It Catches](#what-foxback-catches-never-cries-wolf) · [Supported Agents](#supported-agents) · [Cockpit Hotkeys](#cockpit-hotkeys) · [CLI Commands](#cli-commands) · [Privacy](#privacy--safety)
+
+</div>
+
+---
+
+<p align="center">
+  <img src="assets/preview-terminal.svg" alt="Foxback Terminal Telemetry Cockpit showing live agent sessions, Braille token-burn graph, meltdown proof, and 1-key Rescue Prompt" width="100%" />
+</p>
 
 ## Why Foxback?
 
-AI coding agents can silently get stuck in retry loops, burn through tokens, thrash context memory, or take risky shortcuts (`test.skip`, `--no-verify`, destructive deletes) while you're focused elsewhere.
+AI coding agents don't warn you when they spiral. While you're in another tab or grabbing coffee, an agent can silently repeat the same broken command 8 times, loop inside its own reasoning, burn through your context window, or take shortcuts like `test.skip` and `--no-verify`.
 
-**Foxback** watches your local agent logs in the background, alerts you only on verified meltdowns, and gives you 1-key recovery prompts with secrets automatically scrubbed.
+**Foxback** runs quietly in the background, watches your local agent logs read-only, and fires a **plain-English OS pop-up** only when a real meltdown is verified — along with the exact proof and a **1-key Rescue Prompt** to get the agent back on track.
 
-## What It Does
+---
 
-- **Always-on background watchdog:** Stays running after you close the terminal — and survives crashes and reboots when `foxback autostart on` is enabled.
-- **High-precision meltdown detection (never cries wolf):**
-  - **Retry Loops:** Identical error signature repeated 3×
-  - **Token & Cost Spikes:** Live token burn tracking (optional Dollar Cap, off by default)
-  - **Risky Shortcuts:** `test.skip`, deleted assertions, `--no-verify`, force push, destructive `rm -rf`
-  - **Context Thrash:** >85% context memory or identical-range file re-reads
-  - **Net Mass Deletions:** Flags unexpected large deletions while ignoring lockfiles and normal refactors
-- **Live Terminal Telemetry Cockpit & Step Inspector:** Monospace TUI with a live Braille token-burn graph, Active Agents list, Problem & Fix inspector, and a full step-by-step Meltdown Inspector (press `Enter` or `i`) to walk through the exact commands, edits, and errors right before an agent broke.
-- **1-Key Secret-Scrubbed Recovery & Incident Reports:** Press `r` to copy a **Rescue Prompt**, `h` for a **Fresh Handoff**, or `e` (or `foxback export`) to save a secret-scrubbed Markdown post-mortem report.
+## Supported Agents
 
-## Quick Start (From Source)
+Foxback auto-discovers local session logs with **zero plugins, zero hooks, and zero config**:
 
-Requires **Node.js 20+**.
+| Agent | Watched Log Location |
+| :--- | :--- |
+| **Claude Code** | `~/.claude/projects/**/*.jsonl` |
+| **Codex CLI** | `~/.codex/sessions/**/*.jsonl` |
+| **Cursor** | `~/.cursor/projects/**/agent-transcripts/**/*.jsonl` |
+| **Gemini CLI** | `~/.gemini/tmp/**/chats/*.jsonl` |
+| **Antigravity** | `~/.gemini/antigravity/brain/**/.system_generated/logs/transcript.jsonl` |
+
+> Don't have a live agent running right now? Open Foxback and press **`d`** to toggle a built-in demo meltdown and explore the cockpit immediately.
+
+---
+
+## What Foxback Catches (Never Cries Wolf)
+
+Plain token counters cry wolf during normal coding. Foxback only fires a **Red OS Pop-up** on verified meltdowns, while softer warnings stay quietly inside the terminal cockpit:
+
+| Detector | Red Alert (OS Pop-up) | Quiet Yellow Warning (Cockpit Only) |
+| :--- | :--- | :--- |
+| **Retry Loops** | Same command fails 3+ times in a row with the **same error signature**, or rapid file thrash during failing runs | Fixing different errors one by one never alerts |
+| **Thinking Loops** | Agent repeats the same or paraphrased reasoning in a spiral without making progress | Normal structured checklists and plans are ignored |
+| **Risky Shortcuts** | Newly added `test.skip` / `it.skip`, deleted `expect()` assertions, `@ts-nocheck`, `--no-verify`, `git push --force`, `git reset --hard`, destructive `rm -rf` | `as any` and `@ts-ignore` stay quiet warnings; safe cache deletes (`dist`, `.next`, `build`) are ignored |
+| **Context Thrash** | Context memory exceeds **85%**, or agent re-reads the **same file & line range** 3+ times without edits | Normal sequential file pagination never alerts |
+| **Token & Cost Spikes** | Single step spikes **≥ 4×** above your session median (with ≥ 5 baseline steps & ≥ $0.50), or hits your optional Dollar Cap | Dollar Cap is **OFF by default** (toggleable in Settings) |
+| **Mass Deletions** | Net deletion of **100+ lines** (`removed − added`) in one turn | Lockfiles & build folders are ignored; 6+ file edits in one turn stay a quiet warning |
+
+---
+
+## From Alert to Recovery in Seconds
+
+When Foxback catches a meltdown, you don't have to dig through raw JSONL logs:
+
+1. **See the proof:** The **Problem & Fix** pane explains what broke in plain English alongside the scrubbed evidence chain.
+2. **Inspect step-by-step (`Enter` or `i`):** Walk through the exact commands, file edits, and errors right before the agent went off the rails.
+3. **Recover with 1 key:**
+   - Press **`r`** (or run `foxback rescue`) to copy a **Rescue Prompt** that nudges your current chat out of the loop.
+   - Press **`h`** to copy a **Fresh Handoff** — a clean 0%-context recap you can paste into a brand-new chat.
+   - Press **`e`** (or run `foxback export --anon`) to save a secret-scrubbed **Markdown incident report** for your team or issue tracker.
+
+---
+
+## Quickstart
+
+Requires **Node.js 20+** on macOS, Windows, or Linux.
+
+### 1. Clone, install, and launch the cockpit
 
 ```bash
 git clone https://github.com/Zefa77/foxback.git
@@ -33,35 +88,94 @@ npm install
 npm run tui
 ```
 
-### CLI Commands
+### 2. Optional: Link `foxback` globally
 
-Once built (or linked globally with `npm link` inside `desktop/`):
+To use `foxback` from any folder (and enable login auto-start):
 
 ```bash
-foxback                  # Open the live Telemetry Cockpit TUI
-foxback start            # Watch quietly in the background (no TUI)
-foxback autostart on     # Auto-start on login
-foxback test-alert       # Verify OS pop-ups work on your machine
-foxback rescue           # Copy the latest Rescue Prompt to clipboard
-foxback export [file]    # Save a scrubbed Markdown incident report (--anon hides paths)
-foxback status           # Show live agents and active problems
-foxback stop             # Stop Foxback (stays stopped until started again)
+npm run build
+npm link
 ```
+
+### 3. Watch in the background & verify pop-ups
+
+```bash
+foxback start          # Runs quietly even after you close the terminal
+foxback test-alert     # Fires a test OS pop-up right now
+foxback autostart on   # Survives reboots (macOS LaunchAgent / Windows Registry / Linux systemd)
+```
+
+---
+
+## CLI Commands
+
+| Command | What It Does |
+| :--- | :--- |
+| `foxback` | Open the live Telemetry Cockpit TUI (starts the background watcher if needed) |
+| `foxback start` | Start watching quietly in the background without opening the TUI |
+| `foxback rescue` | Copy the latest active (or 30-min pinned) meltdown's Rescue Prompt to clipboard |
+| `foxback export [file]` | Save a secret-scrubbed Markdown incident report (`--anon` hides local file paths) |
+| `foxback autostart [on\|off\|status]` | Toggle automatic background startup on login |
+| `foxback test-alert` | Send an immediate test OS pop-up to verify notifications work |
+| `foxback status` | Print watcher status, live agents, and active red alerts |
+| `foxback stop` | Stop the background watcher (stays stopped until you start it again) |
+| `foxback restart` | Cleanly restart the background watcher |
+
+---
+
+## Cockpit Hotkeys
+
+| Key | Action |
+| :--- | :--- |
+| `↑` / `↓` or `j` / `k` | Switch between active and pinned agent sessions |
+| `Enter` or `i` | Open the **Step-by-Step Meltdown Inspector** |
+| `r` | Copy **Rescue Prompt** (nudge the current chat) |
+| `h` | Copy **Fresh Handoff** (clean 0%-context prompt for a new chat) |
+| `e` | Export a scrubbed **Markdown incident report** |
+| `m` | Mute / unmute pop-ups for the selected session |
+| `c` | Clear / dismiss a pinned alert |
+| `d` | Toggle the built-in **Demo Meltdown** |
+| `s` | Open **Settings** (thresholds, agents, Dollar Cap, autostart) |
+| `p` | Pause / resume background watching |
+| `q` | Hide the TUI (**keeps watching in the background**) |
+
+---
+
+## Privacy & Safety
+
+- **100% local, zero network calls:** Foxback runs entirely on your machine. No accounts, no cloud sync, no telemetry, no analytics.
+- **Read-only & non-intrusive:** Foxback only reads local `.jsonl` session transcripts. It never injects hooks into your coding agents and never kills running processes.
+- **Automatic secret scrubbing:** API keys, bearer tokens, private keys, and credentials are scrubbed before anything appears in the cockpit, clipboard prompts, or exported Markdown reports.
+
+---
 
 ## Project Structure
 
-- `desktop/` — TypeScript CLI, background daemon, log parsers (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor), meltdown analyzer, secret scrubber, and terminal TUI
-- `index.html`, `styles.css`, `app.js`, `assets/` — Static landing page
-- `docs/` — Product design ([docs/design.md](docs/design.md)) and v1 specification ([docs/v1-spec.md](docs/v1-spec.md))
+```text
+foxback/
+├── desktop/
+│   ├── cli/              # Background daemon, OS notifications, autostart, and ANSI TUI
+│   ├── src/core/         # Agent parsers, 6 meltdown detectors, secret scrubber, rescue & export
+│   └── tests/            # Vitest unit test suite (56 tests across 10 suites)
+├── docs/                 # Product vision (design.md) & v1 spec (v1-spec.md)
+├── index.html            # Foxback static landing page
+└── quickstart.html       # Interactive 60-second Quickstart guide
+```
+
+---
 
 ## Development & Tests
 
 ```bash
 cd desktop
-npm test          # Run Vitest unit suite (49 tests)
-npm run typecheck # TypeScript type checking
-npm run build     # Build CLI + TUI
+npm test          # Run Vitest suite (56 tests)
+npm run typecheck # TypeScript strict type checking
+npm run build     # Compile CLI + TUI to dist-cli/
 ```
+
+For full architecture notes and design principles, see [docs/design.md](docs/design.md) and [docs/v1-spec.md](docs/v1-spec.md).
+
+---
 
 ## License
 
