@@ -1278,13 +1278,14 @@ code {
 
 .install-body {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   border-bottom: 1px solid var(--line);
 }
 
 .install-left,
 .install-right {
   padding: 28px;
+  min-width: 0;
 }
 
 .install-left {
@@ -1338,8 +1339,10 @@ code {
 
 .cmd-line {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--line-strong);
   border-top: 1px solid color-mix(in srgb, var(--accent-solid) 55%, transparent);
@@ -1351,12 +1354,20 @@ code {
   );
 }
 
+.cmd-line .prompt-sigil {
+  line-height: 1.55;
+  flex-shrink: 0;
+}
+
 .cmd-line code {
   color: var(--text);
-  font-size: 13px;
-  overflow-x: auto;
-  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   flex: 1;
+  min-width: 0;
 }
 
 .cmd-copy-btn {
