@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quickstart — Foxback</title>
+  <meta name="description" content="Install Foxback in your terminal in under a minute. One command to watch Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor locally." />
+
+  <link rel="icon" href="assets/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="quickstart.css?v=2" />
+</head>
+<body class="dot-surface">
+  <!-- Top Navigation -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand-lockup" aria-label="Foxback Home">
+        <img src="assets/logo-transparent.png" alt="Foxback mascot" class="brand-logo" width="30" height="30" />
+        <span class="brand-name">Foxback</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html#preview">Preview</a>
+        <a href="index.html#what-is">What is Foxback</a>
+        <a href="quickstart.html" class="is-current" aria-current="page">Quickstart</a>
+        <a href="index.html#works-with">Works with</a>
+        <a href="https://github.com/Zefa77/foxback" target="_blank" rel="noopener" class="nav-external">GitHub ↗</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="index.html" class="nav-cta">← Home</a>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch color theme" title="Toggle light/dark mode">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="quickstart-main">
+    <div class="quickstart-container">
+      <div class="qs-header" data-reveal>
+        <h1 class="qs-title"><span class="slash-prefix">//</span>Quickstart<span class="terminal-cursor" aria-hidden="true">█</span></h1>
+        <p class="qs-lead">About sixty seconds. Install once, run in any terminal — macOS, Windows, or Linux.</p>
+      </div>
+
+      <div class="qs-steps">
+        <section class="qs-card" data-reveal data-reveal-delay="60">
+          <div class="qs-card-head">
+            <span class="qs-step-label">1 · INSTALL</span>
+          </div>
+          <div class="qs-card-body">
+            <p>Needs Node.js 18 or newer. Installs the Foxback CLI and monospace Telemetry Cockpit globally.</p>
+            <div class="term-block">
+              <div class="term-block-head">
+                <span class="term-block-lang">TERMINAL</span>
+                <button type="button" class="pill-copy-btn" data-copy="npm install -g foxback" aria-label="Copy install command">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="copy-label">COPY</span>
+                </button>
+              </div>
+              <pre class="term-block-code"><code>npm install -g foxback</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="qs-card" data-reveal data-reveal-delay="120">
+          <div class="qs-card-head">
+            <span class="qs-step-label">2 · OPEN THE COCKPIT</span>
+          </div>
+          <div class="qs-card-body">
+            <p>Starts Foxback and auto-discovers Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor sessions with zero configuration.</p>
+            <div class="term-block">
+              <div class="term-block-head">
+                <span class="term-block-lang">TERMINAL</span>
+                <button type="button" class="pill-copy-btn" data-copy="foxback" aria-label="Copy cockpit command">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="copy-label">COPY</span>
+                </button>
+              </div>
+              <pre class="term-block-code"><code>foxback</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="qs-card" data-reveal data-reveal-delay="180">
+          <div class="qs-card-head">
+            <span class="qs-step-label">3 · WATCH IN THE BACKGROUND</span>
+          </div>
+          <div class="qs-card-body">
+            <p>Runs quietly even after you close your terminal, and restarts automatically on login. Fires a native OS pop-up the moment an agent melts down.</p>
+            <div class="term-block">
+              <div class="term-block-head">
+                <span class="term-block-lang">TERMINAL</span>
+                <button type="button" class="pill-copy-btn" data-copy="foxback start && foxback autostart on" aria-label="Copy background command">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="copy-label">COPY</span>
+                </button>
+              </div>
+              <pre class="term-block-code"><code>foxback start &amp;&amp; foxback autostart on</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="qs-card" data-reveal data-reveal-delay="240">
+          <div class="qs-card-head">
+            <span class="qs-step-label">4 · TEST ALERTS &amp; RESCUE</span>
+          </div>
+          <div class="qs-card-body">
+            <p>Trigger a test OS pop-up right now to verify notifications work. Inside the cockpit, press <code>Enter</code> to inspect a meltdown step-by-step, <code>r</code> to copy a Rescue Prompt, or <code>e</code> to export a Markdown report.</p>
+            <div class="term-block">
+              <div class="term-block-head">
+                <span class="term-block-lang">TERMINAL</span>
+                <button type="button" class="pill-copy-btn" data-copy="foxback test-alert" aria-label="Copy test alert command">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="copy-label">COPY</span>
+                </button>
+              </div>
+              <pre class="term-block-code"><code>foxback test-alert</code></pre>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="qs-accordions" data-reveal data-reveal-delay="100">
+        <div class="qs-accordion">
+          <button type="button" class="qs-acc-trigger" aria-expanded="false">
+            <span class="acc-chevron" aria-hidden="true">&gt;</span>
+            <span>TRY ONCE WITHOUT INSTALLING GLOBALLY</span>
+          </button>
+          <div class="qs-acc-panel" hidden>
+            <p>Run Foxback directly via <code>npx</code> if you want to try the Telemetry Cockpit before installing globally.</p>
+            <div class="term-block">
+              <div class="term-block-head">
+                <span class="term-block-lang">TERMINAL</span>
+                <button type="button" class="pill-copy-btn" data-copy="npx foxback" aria-label="Copy npx command">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="copy-label">COPY</span>
+                </button>
+              </div>
+              <pre class="term-block-code"><code>npx foxback</code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="qs-accordion">
+          <button type="button" class="qs-acc-trigger" aria-expanded="false">
+            <span class="acc-chevron" aria-hidden="true">&gt;</span>
+            <span>EVERYDAY CLI COMMANDS</span>
+          </button>
+          <div class="qs-acc-panel" hidden>
+            <p>Control the background watchdog or grab incident artifacts from any shell.</p>
+            <div class="term-block">
+              <div class="term-block-head">
+                <span class="term-block-lang">CLI REFERENCE</span>
+                <button type="button" class="pill-copy-btn" data-copy="foxback status" aria-label="Copy status command">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span class="copy-label">COPY</span>
+                </button>
+              </div>
+              <pre class="term-block-code"><code>foxback status   # Check background watchdog &amp; active sessions
+foxback rescue   # Copy the latest secret-scrubbed Rescue Prompt
+foxback export   # Save a Markdown post-mortem report
+foxback stop     # Pause the background watchdog</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qs-footer-nav">
+        <a href="index.html" class="mono-link">← Back to Foxback</a>
+        <a href="https://github.com/Zefa77/foxback" target="_blank" rel="noopener" class="mono-link">View source on GitHub ↗</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="motion.js?v=1"></script>
+  <script>
+    (() => {
+      const themeBtn = document.getElementById("theme-toggle");
+      themeBtn?.addEventListener("click", () => {
+        const html = document.documentElement;
+        html.setAttribute("data-theme", html.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      document.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = btn.getAttribute("data-copy") || "";
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            ta.remove();
+          }
+          if (window.FoxbackMotion?.triggerCopyFeedback) {
+            window.FoxbackMotion.triggerCopyFeedback(btn, "COPIED");
+            return;
+          }
+          const label = btn.querySelector(".copy-label") || btn;
+          const orig = label.textContent;
+          label.textContent = "COPIED";
+          btn.classList.add("is-copied");
+          setTimeout(() => {
+            label.textContent = orig;
+            btn.classList.remove("is-copied");
+          }, 1500);
+        });
+      });
+
+      document.querySelectorAll(".qs-acc-trigger").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const expanded = trigger.getAttribute("aria-expanded") === "true";
+          const panel = trigger.nextElementSibling;
+          trigger.setAttribute("aria-expanded", String(!expanded));
+          if (panel) panel.hidden = expanded;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
