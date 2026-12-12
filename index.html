@@ -87,21 +87,27 @@
         </div>
       </div>
 
-      <!-- Authentic Terminal Telemetry Cockpit Preview -->
+      <!-- Authentic Terminal Telemetry Cockpit Recording -->
       <div class="preview-anchor" id="preview">
-        <button type="button" class="preview-image-frame" id="open-lightbox-btn" aria-label="View Foxback terminal preview full size">
-          <img
-            src="assets/preview-terminal.svg?v=3"
-            alt="Foxback terminal Telemetry Cockpit showing live Claude Code, Codex CLI, and Antigravity sessions with a Braille token-burn chart, meltdown proof, and 1-key Rescue Prompt"
-            class="preview-image"
+        <div class="preview-image-frame preview-video-frame">
+          <video
+            class="preview-image preview-video"
+            src="assets/demo-terminal.mp4"
+            poster="assets/preview-terminal.svg?v=3"
+            autoplay
+            loop
+            muted
+            playsinline
+            controls
             width="1200"
-            height="680"
-          />
-        </button>
+            height="700"
+            aria-label="Real terminal recording of Foxback running foxback status, the live Telemetry Cockpit, Step-by-Step Inspector, 1-key Rescue Prompt, and Markdown export"
+          ></video>
+        </div>
 
         <div class="preview-caption">
-          <span>Terminal Cockpit · Live meltdown detection &amp; 1-key Rescue Prompt</span>
-          <button type="button" class="text-link" id="view-fullsize-btn">View full size</button>
+          <span>Real Terminal Recording · Live meltdown detection, Step Inspector &amp; 1-key Rescue Prompt</span>
+          <a href="assets/demo-terminal.mp4" target="_blank" rel="noopener" class="text-link">Open video ↗</a>
         </div>
       </div>
     </section>
