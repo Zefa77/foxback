@@ -1,6 +1,6 @@
 # Foxback
 
-> A **terminal-native background smoke detector & Telemetry Cockpit for AI coding agents** (Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor) — 100% local, zero servers, zero browser tabs, $0 to run.
+> **Local terminal watchdog for AI coding agents.** Catch retry loops, token spikes, and risky edits across Claude Code, Codex, Cursor, Gemini CLI & Antigravity — 100% local, zero servers, $0 to run.
 
 ![Foxback Terminal Telemetry Cockpit](assets/preview-terminal.svg)
 

@@ -1,6 +1,8 @@
 import { DetectorPlugin, MeltdownFlag } from '../types';
 import { scrubSecrets } from '../privacy/scrubber';
 
+const REREAD_WINDOW_STEPS = 15;
+
 export const contextThrashDetector: DetectorPlugin = {
   id: 'context-thrash',
   name: 'Context Thrash',
@@ -13,6 +15,11 @@ export const contextThrashDetector: DetectorPlugin = {
     let flaggedContextYellow = false;
 
     for (const step of session.steps) {
+      // A new user prompt starts a fresh task — don't carry old re-read counts across prompts
+      if (step.kind === 'user') {
+        readHistory.clear();
+      }
+
       if (step.kind === 'edit') {
         for (const fc of step.fileChanges) {
           for (const key of Array.from(readHistory.keys())) {
@@ -26,7 +33,9 @@ export const contextThrashDetector: DetectorPlugin = {
       if (step.kind === 'read' && step.readTarget) {
         const rangeKey = step.readRange?.trim() || 'full';
         const key = `${step.readTarget}::${rangeKey}`;
-        const prev = readHistory.get(key) ?? [];
+        const prev = (readHistory.get(key) ?? []).filter(
+          (idx) => step.index - idx <= REREAD_WINDOW_STEPS
+        );
         const next = [...prev, step.index];
         readHistory.set(key, next);
 

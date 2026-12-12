@@ -40,7 +40,26 @@ export function explainFlagPlainly(flag: MeltdownFlag): PlainFlagExplanation {
   const detail = flag.detail?.trim() ? `${stepPrefix}${flag.detail.trim()}` : '';
 
   switch (flag.detectorId) {
+    case 'thinking-loop': {
+      if (flag.severity === 'yellow') {
+        return {
+          headline: 'Repeating itself in its thinking box',
+          explanation: detail || 'The agent is repeating the same reasoning across turns.'
+        };
+      }
+      return {
+        headline: 'Stuck in a thinking loop',
+        explanation: detail || 'The agent is looping on the same reasoning in its thinking box without making progress.'
+      };
+    }
+
     case 'retry-loop': {
+      if (flag.title === 'FILE EXEC LOOP') {
+        return {
+          headline: 'Stuck re-running the same file',
+          explanation: detail || 'Kept executing the same script or file in a loop without resolving the issue.'
+        };
+      }
       if (flag.title === 'FILE THRASH') {
         return {
           headline: 'Going in circles on a file',

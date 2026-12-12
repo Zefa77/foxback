@@ -17,6 +17,25 @@ describe('rescue prompt & export generators', () => {
     expect(prompt).not.toContain('secret1234567890');
     expect(prompt).toContain('[REDACTED]');
     expect(prompt).toMatch(/avoid|do not/i);
+    expect(prompt).toContain('Evidence:');
+  });
+
+  it('injects anti-loop guidance and stuck error evidence when rescuing a loop meltdown', () => {
+    const loopSession = analyzeSession({
+      ...sample,
+      steps: [
+        { ...sample.steps[2], index: 0, stderr: 'AssertionError: expected 200 to be 401' },
+        { ...sample.steps[2], index: 1, stderr: 'AssertionError: expected 200 to be 401' },
+        { ...sample.steps[2], index: 2, stderr: 'AssertionError: expected 200 to be 401' }
+      ]
+    });
+    const nudge = buildRescuePrompt(loopSession, 0, { mode: 'nudge' });
+    expect(nudge).toContain('Evidence: AssertionError: expected 200 to be 401');
+    expect(nudge).toContain('Break the loop:');
+
+    const fresh = buildRescuePrompt(loopSession, 0, { mode: 'fresh' });
+    expect(fresh).toContain('How to Avoid Getting Stuck Again:');
+    expect(fresh).toContain('Evidence: AssertionError: expected 200 to be 401');
   });
 
   it('builds a 0%-context Fresh session handoff prompt', () => {

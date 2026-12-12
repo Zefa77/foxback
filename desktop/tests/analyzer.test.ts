@@ -51,8 +51,9 @@ function makeSession(steps: Partial<Step>[]): Session {
 }
 
 describe('meltdown detectors & session analyzer', () => {
-  it('registers all 5 plug-in detectors', () => {
+  it('registers all 6 plug-in detectors', () => {
     expect(DETECTOR_PLUGINS.map((d) => d.id)).toEqual([
+      'thinking-loop',
       'retry-loop',
       'cost-spike',
       'risky-shortcut',
@@ -322,5 +323,157 @@ describe('meltdown detectors & session analyzer', () => {
       { kind: 'command', command: 'git push --force-with-lease origin feat/tui', exitCode: 0 }
     ]);
     expect(analyzeSession(safeLease, DEFAULT_SETTINGS.alerts).flags.filter((f) => f.detectorId === 'risky-shortcut')).toHaveLength(0);
+  });
+
+  it('detects Thinking Loops inside a single thinking box and across turns, without false positives', () => {
+    const intraSpiral = makeSession([
+      {
+        kind: 'thinking',
+        thought:
+          'Wait, let me double check the auth middleware token parsing logic again. ' +
+          'Actually, let me double check the auth middleware token parsing logic again. ' +
+          'Hold on, let me double check the auth middleware token parsing logic again.',
+        costUsd: 0.25
+      }
+    ]);
+    const intraAnalyzed = analyzeSession(intraSpiral, DEFAULT_SETTINGS.alerts);
+    const intraFlag = intraAnalyzed.flags.find((f) => f.detectorId === 'thinking-loop' && f.severity === 'red');
+    expect(intraFlag?.title).toBe('THINKING LOOP');
+    expect(intraFlag?.proofSnippet).toContain('auth middleware token parsing logic');
+
+    const crossSpiral = makeSession([
+      { kind: 'thinking', thought: 'I should check the database migration script and verify why the user table schema fails to migrate cleanly.', costUsd: 0.1 },
+      { kind: 'thinking', thought: 'Let me check the database migration script and verify why the user table schema fails to migrate cleanly.', costUsd: 0.1 },
+      { kind: 'thinking', thought: 'I need to check the database migration script and verify why the user table schema fails to migrate cleanly.', costUsd: 0.1 }
+    ]);
+    const crossAnalyzed = analyzeSession(crossSpiral, DEFAULT_SETTINGS.alerts);
+    expect(crossAnalyzed.flags.some((f) => f.detectorId === 'thinking-loop' && f.severity === 'red')).toBe(true);
+
+    const normalThinking = makeSession([
+      { kind: 'thinking', thought: 'First I will inspect package.json to see which test runner is configured.' },
+      { kind: 'thinking', thought: 'Now I need to update the header layout in index.html and check mobile breakpoints.' },
+      { kind: 'thinking', thought: 'Finally I will run vitest and verify every assertion passes before committing.' }
+    ]);
+    expect(analyzeSession(normalThinking, DEFAULT_SETTINGS.alerts).flags.filter((f) => f.detectorId === 'thinking-loop')).toHaveLength(0);
+  });
+
+  it('detects File Execution Loops (blind re-runs and repeating failing cycles, downgrading distinct errors to yellow)', () => {
+    const blindRerun = makeSession([
+      { kind: 'command', command: 'node scripts/sync.js', exitCode: 0, costUsd: 0.1 },
+      { kind: 'command', command: 'node scripts/sync.js', exitCode: 0, costUsd: 0.1 },
+      { kind: 'command', command: 'node scripts/sync.js', exitCode: 0, costUsd: 0.1 }
+    ]);
+    const blindAnalyzed = analyzeSession(blindRerun, DEFAULT_SETTINGS.alerts);
+    expect(blindAnalyzed.flags.some((f) => f.title === 'FILE EXEC LOOP' && f.severity === 'red')).toBe(true);
+
+    const distinctEditRunCycle = makeSession([
+      { kind: 'command', command: 'python app.py', exitCode: 1, stderr: 'KeyError: user_id' },
+      { kind: 'edit', fileChanges: [{ path: 'app.py', linesAdded: 1, linesRemoved: 1 }] },
+      { kind: 'command', command: 'python app.py', exitCode: 1, stderr: 'TypeError: NoneType' },
+      { kind: 'edit', fileChanges: [{ path: 'app.py', linesAdded: 1, linesRemoved: 1 }] },
+      { kind: 'command', command: 'python app.py', exitCode: 1, stderr: 'ValueError: invalid literal' }
+    ]);
+    const distinctAnalyzed = analyzeSession(distinctEditRunCycle, DEFAULT_SETTINGS.alerts);
+    expect(distinctAnalyzed.flags.some((f) => f.title === 'FILE EXEC LOOP' && f.severity === 'red')).toBe(false);
+    expect(distinctAnalyzed.flags.some((f) => f.title === 'REPEAT SCRIPT RUNS' && f.severity === 'yellow')).toBe(true);
+
+    const repeatingEditRunCycle = makeSession([
+      { kind: 'command', command: 'python app.py', exitCode: 1, stderr: 'KeyError: user_id' },
+      { kind: 'edit', fileChanges: [{ path: 'app.py', linesAdded: 1, linesRemoved: 1 }] },
+      { kind: 'command', command: 'python app.py', exitCode: 1, stderr: 'TypeError: NoneType' },
+      { kind: 'edit', fileChanges: [{ path: 'app.py', linesAdded: 1, linesRemoved: 1 }] },
+      { kind: 'command', command: 'python app.py', exitCode: 1, stderr: 'KeyError: user_id' }
+    ]);
+    const repeatingAnalyzed = analyzeSession(repeatingEditRunCycle, DEFAULT_SETTINGS.alerts);
+    expect(repeatingAnalyzed.flags.some((f) => f.title === 'FILE EXEC LOOP' && f.severity === 'red')).toBe(true);
+  });
+
+  it('catches retry loops across tweaked command flags, shifted line numbers, and bottom-of-traceback errors', () => {
+    const tweakedCommands = makeSession([
+      {
+        kind: 'command',
+        command: 'npm test',
+        exitCode: 1,
+        stderr: 'Traceback (most recent call last):\n  File "src/auth.py", line 42, in verify\nTypeError: expected str, got None'
+      },
+      {
+        kind: 'command',
+        command: 'npx vitest run src/auth.test.ts --verbose',
+        exitCode: 1,
+        stderr: 'Traceback (most recent call last):\n  File "src/auth.py", line 48, in verify\nTypeError: expected str, got None'
+      },
+      {
+        kind: 'command',
+        command: 'cd desktop && npm test -- --reporter=verbose 2>&1',
+        exitCode: 1,
+        stderr: 'Traceback (most recent call last):\n  File "src/auth.py", line 51, in verify\nTypeError: expected str, got None'
+      }
+    ]);
+    const analyzed = analyzeSession(tweakedCommands, DEFAULT_SETTINGS.alerts);
+    const loopFlag = analyzed.flags.find((f) => f.title === 'RETRY LOOP' && f.severity === 'red');
+    expect(loopFlag).toBeDefined();
+    expect(loopFlag?.proofSnippet).toContain('TypeError: expected str, got None');
+  });
+
+  it('catches A -> B -> A -> B ping-pong error loops and edit flip-flops', () => {
+    const pingPong = makeSession([
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'AssertionError: expected 200 to be 401' },
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'TypeError: cannot read properties of undefined' },
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'AssertionError: expected 200 to be 401' },
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'TypeError: cannot read properties of undefined' },
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'AssertionError: expected 200 to be 401' }
+    ]);
+    const pingPongAnalyzed = analyzeSession(pingPong, DEFAULT_SETTINGS.alerts);
+    expect(pingPongAnalyzed.flags.some((f) => f.title === 'PING-PONG LOOP' && f.severity === 'red')).toBe(true);
+
+    const flipFlop = makeSession([
+      { kind: 'edit', fileChanges: [{ path: 'src/auth.ts', before: 'if (exp < now)', after: 'if (exp * 1000 < now)', linesAdded: 1, linesRemoved: 1 }] },
+      { kind: 'edit', fileChanges: [{ path: 'src/auth.ts', before: 'if (exp * 1000 < now)', after: 'if (exp < now)', linesAdded: 1, linesRemoved: 1 }] },
+      { kind: 'edit', fileChanges: [{ path: 'src/auth.ts', before: 'if (exp < now)', after: 'if (exp * 1000 < now)', linesAdded: 1, linesRemoved: 1 }] }
+    ]);
+    const flipFlopAnalyzed = analyzeSession(flipFlop, DEFAULT_SETTINGS.alerts);
+    expect(flipFlopAnalyzed.flags.some((f) => f.title === 'EDIT FLIP-FLOP' && f.severity === 'red')).toBe(true);
+  });
+
+  it('resets retry and re-read streaks when the user sends a new prompt and ignores spread-out reads', () => {
+    const acrossUserTurns = makeSession([
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'Error: boom' },
+      { kind: 'read', readTarget: 'package.json' },
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'Error: boom' },
+      { kind: 'read', readTarget: 'package.json' },
+      { kind: 'user', toolName: 'User' },
+      { kind: 'command', command: 'npm test', exitCode: 1, stderr: 'Error: boom' },
+      { kind: 'read', readTarget: 'package.json' }
+    ]);
+    const analyzed = analyzeSession(acrossUserTurns, DEFAULT_SETTINGS.alerts);
+    expect(analyzed.flags.filter((f) => f.severity === 'red')).toHaveLength(0);
+  });
+
+  it('catches paraphrased intra-thought spirals without false-flagging structured checklists', () => {
+    const paraphrased = makeSession([
+      {
+        kind: 'thinking',
+        thought:
+          'Wait, maybe the auth middleware token expiration check is failing because milliseconds are compared to seconds. ' +
+          'Actually, perhaps the auth middleware token expiration check fails because seconds are compared against milliseconds. ' +
+          'Hold on, could the auth middleware token expiration check be failing since milliseconds are compared with seconds?'
+      }
+    ]);
+    const paraAnalyzed = analyzeSession(paraphrased, DEFAULT_SETTINGS.alerts);
+    expect(paraAnalyzed.flags.some((f) => f.title === 'THINKING LOOP' && f.severity === 'red')).toBe(true);
+
+    const checklist = makeSession([
+      {
+        kind: 'thinking',
+        thought:
+          'Plan for the refactor:\n' +
+          '- We need to update the test for login flow\n' +
+          '- We need to update the test for signup flow\n' +
+          '- We need to update the test for logout flow\n' +
+          '- We need to update the test for password reset'
+      }
+    ]);
+    const checkAnalyzed = analyzeSession(checklist, DEFAULT_SETTINGS.alerts);
+    expect(checkAnalyzed.flags.filter((f) => f.detectorId === 'thinking-loop')).toHaveLength(0);
   });
 });

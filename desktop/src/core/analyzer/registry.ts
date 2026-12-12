@@ -1,4 +1,5 @@
 import { AlertSettings, DEFAULT_SETTINGS, DetectorPlugin, MeltdownFlag, Session } from '../types';
+import { thinkingLoopDetector } from './thinking-loop';
 import { retryLoopDetector } from './retry-loop';
 import { costSpikeDetector } from './cost-spike';
 import { riskyShortcutDetector } from './risky-shortcut';
@@ -6,6 +7,7 @@ import { contextThrashDetector } from './context-thrash';
 import { massDeletionDetector } from './mass-deletion';
 
 export const DETECTOR_PLUGINS: DetectorPlugin[] = [
+  thinkingLoopDetector,
   retryLoopDetector,
   costSpikeDetector,
   riskyShortcutDetector,

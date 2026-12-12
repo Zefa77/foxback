@@ -26,10 +26,20 @@ export function buildRescuePrompt(
     )
   ).slice(0, 10);
 
-  const pitfalls = allRelevantFlags
-    .filter((f) => f.severity === 'red')
-    .slice(0, 5)
-    .map((f) => `- Avoid: ${f.title} (${f.detail})`);
+  const redFlags = allRelevantFlags.filter((f) => f.severity === 'red').slice(0, 5);
+  const hasLoopFlag = redFlags.some(
+    (f) =>
+      f.detectorId === 'retry-loop' ||
+      f.detectorId === 'thinking-loop' ||
+      f.title === 'RE-READ THRASH'
+  );
+
+  const pitfalls = redFlags.map((f) => {
+    const proof = f.proofSnippet?.replace(/\s+/g, ' ').trim().slice(0, 160);
+    return proof
+      ? `- Avoid: ${f.title} (${f.detail})\n  Evidence: ${proof}`
+      : `- Avoid: ${f.title} (${f.detail})`;
+  });
 
   const steer = options.steerNote?.trim();
 
@@ -42,6 +52,12 @@ export function buildRescuePrompt(
     }
     if (pitfalls.length > 0) {
       lines.push('', 'Do not repeat these mistakes:', ...pitfalls);
+    }
+    if (hasLoopFlag) {
+      lines.push(
+        '',
+        'Break the loop: stop repeating the same command/edit cycle. Inspect the actual error or runtime state first, test a different root-cause hypothesis, and only edit once you know why the previous attempt failed.'
+      );
     }
     lines.push('', 'Keep all existing tests intact and verify with a clean test run before finishing.');
     return scrubSecrets(lines.join('\n'));
@@ -68,6 +84,13 @@ export function buildRescuePrompt(
 
   if (pitfalls.length > 0) {
     lines.push('**Pitfalls from Previous Run (Do Not Repeat):**', ...pitfalls, '');
+  }
+
+  if (hasLoopFlag) {
+    lines.push(
+      '**How to Avoid Getting Stuck Again:** Start by inspecting the actual failing output or runtime state and try a different root-cause hypothesis instead of repeating the failed loop above.',
+      ''
+    );
   }
 
   lines.push('Start cleanly from the current repo state and verify your fix with tests.');

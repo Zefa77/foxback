@@ -1,7 +1,7 @@
 {
   "name": "foxback",
   "version": "1.0.0",
-  "description": "Foxback — Terminal-native background smoke detector & Telemetry Cockpit for AI coding agents",
+  "description": "Local terminal watchdog for AI coding agents. Catch retry loops, token spikes, and risky edits across Claude Code, Codex, Cursor, Gemini CLI & Antigravity.",
   "bin": {
     "foxback": "./dist-cli/cli/foxback.js"
   },
