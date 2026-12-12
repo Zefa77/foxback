@@ -215,7 +215,7 @@
       <div class="install-module" data-reveal>
         <!-- 2-Tab Header -->
         <div class="install-tabs" role="tablist" aria-label="Install methods">
-          <button type="button" class="install-tab is-active" data-install="global" role="tab" aria-selected="true">Install from source</button>
+          <button type="button" class="install-tab is-active" data-install="global" role="tab" aria-selected="true">One-line install</button>
           <button type="button" class="install-tab" data-install="commands" role="tab" aria-selected="false">Everyday commands</button>
         </div>
 
@@ -233,13 +233,13 @@
           </div>
 
           <div class="install-right">
-            <span class="mono-muted" id="install-code-label">TERMINAL · CLONE &amp; LINK</span>
+            <span class="mono-muted" id="install-code-label">TERMINAL · RUN INSTANTLY</span>
             <div class="cmd-line">
               <span class="prompt-sigil">$</span>
-              <code id="install-cmd">git clone https://github.com/Zefa77/foxback.git &amp;&amp; cd foxback/desktop &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm link</code>
+              <code id="install-cmd">npx github:Zefa77/foxback</code>
               <button type="button" class="cmd-copy-btn" id="install-copy-btn" aria-label="Copy command">Copy</button>
             </div>
-            <p class="cmd-sub" id="install-cmd-sub">Then run <code>foxback</code> to open the cockpit, or <code>foxback autostart on</code> to watch on login.</p>
+            <p class="cmd-sub" id="install-cmd-sub">Or install globally with <code>npm i -g github:Zefa77/foxback</code>, then run <code>foxback</code> anywhere.</p>
           </div>
         </div>
 

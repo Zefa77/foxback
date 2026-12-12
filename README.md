@@ -79,22 +79,18 @@ When Foxback catches a meltdown, you don't have to dig through raw JSONL logs:
 
 Requires **Node.js 20+** on macOS, Windows, or Linux.
 
-### 1. Clone, install, and launch the cockpit
+### 1. Run instantly (1 command, no setup)
 
 ```bash
-git clone https://github.com/Zefa77/foxback.git
-cd foxback/desktop
-npm install
-npm run tui
+npx github:Zefa77/foxback
 ```
 
-### 2. Optional: Link `foxback` globally
+### 2. Or install globally
 
 To use `foxback` from any folder (and enable login auto-start):
 
 ```bash
-npm run build
-npm link
+npm i -g github:Zefa77/foxback
 ```
 
 ### 3. Watch in the background & verify pop-ups
