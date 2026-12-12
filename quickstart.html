@@ -49,16 +49,18 @@
             <span class="qs-step-label">1 · INSTALL</span>
           </div>
           <div class="qs-card-body">
-            <p>Needs Node.js 18 or newer. Installs the Foxback CLI and monospace Telemetry Cockpit globally.</p>
+            <p>Needs Node.js 20 or newer. Clones Foxback, builds the CLI + Telemetry Cockpit, and links <code>foxback</code> globally.</p>
             <div class="term-block">
               <div class="term-block-head">
                 <span class="term-block-lang">TERMINAL</span>
-                <button type="button" class="pill-copy-btn" data-copy="npm install -g foxback" aria-label="Copy install command">
+                <button type="button" class="pill-copy-btn" data-copy="git clone https://github.com/Zefa77/foxback.git &amp;&amp; cd foxback/desktop &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm link" aria-label="Copy install command">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   <span class="copy-label">COPY</span>
                 </button>
               </div>
-              <pre class="term-block-code"><code>npm install -g foxback</code></pre>
+              <pre class="term-block-code"><code>git clone https://github.com/Zefa77/foxback.git
+cd foxback/desktop
+npm install &amp;&amp; npm run build &amp;&amp; npm link</code></pre>
             </div>
           </div>
         </section>
@@ -128,16 +130,18 @@
             <span>TRY ONCE WITHOUT INSTALLING GLOBALLY</span>
           </button>
           <div class="qs-acc-panel" hidden>
-            <p>Run Foxback directly via <code>npx</code> if you want to try the Telemetry Cockpit before installing globally.</p>
+            <p>Run the Telemetry Cockpit straight from the cloned repo without linking <code>foxback</code> globally.</p>
             <div class="term-block">
               <div class="term-block-head">
                 <span class="term-block-lang">TERMINAL</span>
-                <button type="button" class="pill-copy-btn" data-copy="npx foxback" aria-label="Copy npx command">
+                <button type="button" class="pill-copy-btn" data-copy="git clone https://github.com/Zefa77/foxback.git &amp;&amp; cd foxback/desktop &amp;&amp; npm install &amp;&amp; npm run tui" aria-label="Copy local run command">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                   <span class="copy-label">COPY</span>
                 </button>
               </div>
-              <pre class="term-block-code"><code>npx foxback</code></pre>
+              <pre class="term-block-code"><code>git clone https://github.com/Zefa77/foxback.git
+cd foxback/desktop
+npm install &amp;&amp; npm run tui</code></pre>
             </div>
           </div>
         </div>

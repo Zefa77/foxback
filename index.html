@@ -209,7 +209,7 @@
       <div class="install-module" data-reveal>
         <!-- 2-Tab Header -->
         <div class="install-tabs" role="tablist" aria-label="Install methods">
-          <button type="button" class="install-tab is-active" data-install="global" role="tab" aria-selected="true">Install globally</button>
+          <button type="button" class="install-tab is-active" data-install="global" role="tab" aria-selected="true">Install from source</button>
           <button type="button" class="install-tab" data-install="commands" role="tab" aria-selected="false">Everyday commands</button>
         </div>
 
@@ -223,14 +223,14 @@
             <p class="install-desc" id="install-desc">
               Installs the Foxback CLI and Telemetry Cockpit once on your machine. Auto-discovers Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor sessions with zero config.
             </p>
-            <div class="install-meta" id="install-meta">macOS, Windows, Linux · Node 18+ · Zero bytes uploaded</div>
+            <div class="install-meta" id="install-meta">macOS, Windows, Linux · Node 20+ · Zero bytes uploaded</div>
           </div>
 
           <div class="install-right">
-            <span class="mono-muted" id="install-code-label">TERMINAL · ONE COMMAND</span>
+            <span class="mono-muted" id="install-code-label">TERMINAL · CLONE &amp; LINK</span>
             <div class="cmd-line">
               <span class="prompt-sigil">$</span>
-              <code id="install-cmd">npm install -g foxback</code>
+              <code id="install-cmd">git clone https://github.com/Zefa77/foxback.git &amp;&amp; cd foxback/desktop &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; npm link</code>
               <button type="button" class="cmd-copy-btn" id="install-copy-btn" aria-label="Copy command">Copy</button>
             </div>
             <p class="cmd-sub" id="install-cmd-sub">Then run <code>foxback</code> to open the cockpit, or <code>foxback autostart on</code> to watch on login.</p>
@@ -386,7 +386,7 @@
         <div class="footer-links-col">
           <h4>PROJECT</h4>
           <a href="https://github.com/Zefa77/foxback#readme" target="_blank" rel="noopener">README</a>
-          <a href="https://github.com/Zefa77/foxback/blob/main/docs/superpowers/specs/2026-12-10-foxback-tui-design.md" target="_blank" rel="noopener">TUI Design Spec</a>
+          <a href="https://github.com/Zefa77/foxback/blob/main/docs/design.md" target="_blank" rel="noopener">Architecture &amp; Design</a>
           <a href="https://github.com/Zefa77/foxback/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
         </div>
       </div>

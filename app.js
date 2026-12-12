@@ -201,9 +201,9 @@
       heading: "Always-on terminal watchdog",
       tag: "RECOMMENDED",
       desc: "Installs the Foxback CLI and Telemetry Cockpit once on your machine. Auto-discovers Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor sessions with zero config.",
-      meta: "macOS, Windows, Linux · Node 18+ · Zero bytes uploaded",
-      codeLabel: "TERMINAL · ONE COMMAND",
-      cmd: "npm install -g foxback",
+      meta: "macOS, Windows, Linux · Node 20+ · Zero bytes uploaded",
+      codeLabel: "TERMINAL · CLONE & LINK",
+      cmd: "git clone https://github.com/Zefa77/foxback.git && cd foxback/desktop && npm install && npm run build && npm link",
       sub: "Then run foxback to open the cockpit, or foxback autostart on to watch on login."
     },
     commands: {
