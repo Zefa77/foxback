@@ -153,9 +153,10 @@ foxback/
 ├── desktop/
 │   ├── cli/              # Background daemon, OS notifications, autostart, and ANSI TUI
 │   ├── src/core/         # Agent parsers, 6 meltdown detectors, secret scrubber, rescue & export
-│   └── tests/            # Vitest unit test suite (56 tests across 10 suites)
+│   ├── tests/            # Vitest unit test suite (56 tests across 10 suites)
+│   └── dist-cli/         # Prebuilt CLI bundle so `npx github:Zefa77/foxback` runs with zero build step
 ├── docs/                 # Product vision (design.md) & v1 spec (v1-spec.md)
-├── index.html            # Foxback static landing page
+├── index.html            # Static landing page served via GitHub Pages
 └── quickstart.html       # Interactive 60-second Quickstart guide
 ```
 
