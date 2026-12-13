@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderBrailleChart, renderMemoryBar, renderActivityStrip } from '../cli/tui/braille';
 import { findAdjacentFlagStep, renderCockpit, stripAnsi, TuiUiState } from '../cli/tui/render';
+import { PERSIMMON_HAZE_STOPS, renderSplashScreen, samplePersimmonHazePixel } from '../cli/tui/splash';
 import { DEFAULT_SETTINGS, FoxbackStateSnapshot, Session } from '../src/core/types';
 import { analyzeSession } from '../src/core/analyzer/registry';
 
@@ -329,5 +330,45 @@ describe('pure ANSI Telemetry Cockpit TUI renderer', () => {
     const healthy = makeHealthySession();
     expect(findAdjacentFlagStep(healthy, 0, 1)).toBeNull();
     expect(findAdjacentFlagStep(healthy, 0, -1)).toBeNull();
+  });
+
+  it('renders the Persimmon Haze Bayer-dithered launch splash screen within bounds', () => {
+    const snap: FoxbackStateSnapshot = {
+      sessions: [makeHealthySession()],
+      settings: structuredClone(DEFAULT_SETTINGS),
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    // Exact Persimmon Haze top and bottom stops
+    expect(samplePersimmonHazePixel(0, 0, 80)).toEqual(PERSIMMON_HAZE_STOPS[0].rgb);
+    expect(samplePersimmonHazePixel(7, 79, 80)).toEqual(PERSIMMON_HAZE_STOPS[4].rgb);
+
+    const ansi0 = renderSplashScreen(snap, 110, 38, 0);
+    const ansi8 = renderSplashScreen(snap, 110, 38, 8);
+    expect(ansi0).not.toEqual(ansi8); // animated shimmer & rim pulse
+
+    const plain = stripAnsi(ansi0);
+    const lines = plain.split('\n');
+    expect(lines.length).toBe(38);
+    for (const line of lines) {
+      expect(line.length).toBeLessThanOrEqual(110);
+    }
+    expect(plain).toContain('Passive AI agent watchdog.');
+    expect(plain).toContain('Click any button to continue');
+    expect(plain).toContain('Watching');
+    expect(plain).toContain('Claude Code · Codex · Antigravity');
+    expect(plain).toContain('v1.0');
+
+    // Compact terminal fallback stays within bounds too
+    const compactPlain = stripAnsi(renderSplashScreen(snap, 50, 18, 0));
+    const compactLines = compactPlain.split('\n');
+    expect(compactLines.length).toBe(18);
+    for (const line of compactLines) {
+      expect(line.length).toBeLessThanOrEqual(50);
+    }
+    expect(compactPlain).toContain('Click any button');
   });
 });

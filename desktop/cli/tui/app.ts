@@ -4,9 +4,12 @@ import { copyToClipboard } from '../clipboard';
 import { writeIncidentReport } from '../commands';
 import { disableAutostart, enableAutostart, getAutostartStatus } from '../autostart';
 import { findAdjacentFlagStep, getDisplaySessions, getSettingsRows, renderCockpit, TuiUiState } from './render';
+import { renderSplashScreen } from './splash';
 
 const ENTER_ALT_SCREEN = '\x1b[?1049h\x1b[?25l';
 const EXIT_ALT_SCREEN = '\x1b[?25h\x1b[?1049l';
+const ENABLE_MOUSE_CLICK = '\x1b[?1000h\x1b[?1006h';
+const DISABLE_MOUSE_CLICK = '\x1b[?1006l\x1b[?1000l';
 const CURSOR_HOME = '\x1b[H';
 const CLEAR_TO_END = '\x1b[J';
 
@@ -50,14 +53,34 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
   };
 
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
+  let splashActive = true;
+  let splashTick = 0;
+  let splashTimer: ReturnType<typeof setInterval> | null = null;
   let exited = false;
   const sseAbort = new AbortController();
+
+  const stopSplashAnimation = () => {
+    if (splashTimer) {
+      clearInterval(splashTimer);
+      splashTimer = null;
+    }
+  };
+
+  const dismissSplash = () => {
+    if (!splashActive) return;
+    splashActive = false;
+    stopSplashAnimation();
+    process.stdout.write(DISABLE_MOUSE_CLICK);
+    draw();
+  };
 
   const draw = () => {
     if (exited) return;
     const cols = process.stdout.columns || 100;
     const rows = process.stdout.rows || 28;
-    const frame = renderCockpit(snapshot, ui, cols, rows);
+    const frame = splashActive
+      ? renderSplashScreen(snapshot, cols, rows, splashTick)
+      : renderCockpit(snapshot, ui, cols, rows);
     process.stdout.write(CURSOR_HOME + frame + CLEAR_TO_END);
   };
 
@@ -131,6 +154,7 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
     if (exited) return;
     exited = true;
     sseAbort.abort();
+    stopSplashAnimation();
     if (toastTimer) clearTimeout(toastTimer);
     if (process.stdin.isTTY) {
       try {
@@ -140,14 +164,23 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
       }
       process.stdin.pause();
     }
-    process.stdout.write(EXIT_ALT_SCREEN);
+    process.stdout.write(DISABLE_MOUSE_CLICK + EXIT_ALT_SCREEN);
     console.log('Foxback hidden — still watching in the background. Run `foxback stop` to turn it off.');
   };
 
-  process.stdout.write(ENTER_ALT_SCREEN);
+  process.stdout.write(ENTER_ALT_SCREEN + ENABLE_MOUSE_CLICK);
   process.stdin.setRawMode(true);
   process.stdin.resume();
   process.stdin.setEncoding('utf8');
+
+  splashTimer = setInterval(() => {
+    if (!splashActive || exited) {
+      stopSplashAnimation();
+      return;
+    }
+    splashTick = (splashTick + 1) % 10000;
+    draw();
+  }, 85);
 
   const onResize = () => draw();
   process.stdout.on('resize', onResize);
@@ -163,6 +196,16 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
     const onKey = (chunk: string) => {
       if (chunk === '\u0003') {
         finish();
+        return;
+      }
+
+      if (splashActive) {
+        dismissSplash();
+        return;
+      }
+
+      // Ignore any trailing SGR mouse release packet after dismissing splash
+      if (chunk.startsWith('\x1b[<')) {
         return;
       }
 
