@@ -21,14 +21,16 @@ Catch retry loops, thinking spirals, token spikes, and risky edits across **Clau
 ---
 
 <p align="center">
-  <img src="assets/demo-terminal.gif" alt="60fps terminal demo of typing foxback, launching the Persimmon Haze splash screen, entering the live Telemetry Cockpit with real chat names, Step-by-Step Inspector, and 1-key Rescue Prompt" width="100%" />
+  <img src="assets/demo-terminal.gif?v=2" alt="60fps terminal demo of typing foxback, launching the Persimmon Haze splash screen, entering the live Telemetry Cockpit with real chat names, Step-by-Step Inspector, and 1-key Rescue Prompt" width="100%" />
+  <br />
+  <sub><a href="https://zefa77.github.io/foxback/#preview">Watch the 60fps demo with sound on the website ↗</a></sub>
 </p>
 
 ## Why Foxback?
 
 AI coding agents don't warn you when they spiral. While you're in another tab or grabbing coffee, an agent can silently repeat the same broken command 8 times, loop inside its own reasoning, burn through your context window, or take shortcuts like `test.skip` and `--no-verify`.
 
-**Foxback** runs quietly in the background, watches your local agent logs read-only, and fires a **plain-English OS pop-up** only when a real meltdown is verified — along with the exact proof and a **1-key Rescue Prompt** to get the agent back on track.
+**Foxback** runs quietly in the background, watches your local agent logs read-only, displays each session by its **real chat name** (no raw session UUIDs), and fires a **plain-English OS pop-up** only when a real meltdown is verified — along with the exact proof and a **1-key Rescue Prompt** to get the agent back on track.
 
 ---
 
@@ -67,11 +69,12 @@ Plain token counters cry wolf during normal coding. Foxback only fires a **Red O
 
 When Foxback catches a meltdown, you don't have to dig through raw JSONL logs:
 
-1. **See the proof:** The **Problem & Fix** pane explains what broke in plain English alongside the scrubbed evidence chain.
-2. **Inspect step-by-step (`Enter` or `i`):** Walk through the exact commands, file edits, and errors right before the agent went off the rails.
+1. **See the proof:** The **Problem & Fix** pane explains what broke in plain English alongside the scrubbed evidence chain, labeled by each session's real chat name.
+2. **Inspect step-by-step (`Enter` or `i`):** Walk through the exact commands, file edits, and errors right before the agent went off the rails — press **`n` / `p`** to jump straight to the next or previous flagged step.
 3. **Recover with 1 key:**
-   - Press **`r`** (or run `foxback rescue`) to copy a **Rescue Prompt** that nudges your current chat out of the loop.
+   - Press **`r`** (or run `foxback rescue`) to copy a **Rescue Prompt** (with an optional 1-line steer note) that nudges your current chat out of the loop.
    - Press **`h`** to copy a **Fresh Handoff** — a clean 0%-context recap you can paste into a brand-new chat.
+   - Press **`u`** to copy a 1-key **Git Undo** (`git checkout -- ...`) for files the agent edited.
    - Press **`e`** (or run `foxback export --anon`) to save a secret-scrubbed **Markdown incident report** for your team or issue tracker.
 
 ---
@@ -154,7 +157,7 @@ foxback/
 ├── desktop/
 │   ├── cli/              # Background daemon, OS notifications, autostart, and ANSI TUI
 │   ├── src/core/         # Agent parsers, 6 meltdown detectors, secret scrubber, rescue & export
-│   ├── tests/            # Vitest unit test suite (56 tests across 10 suites)
+│   ├── tests/            # Vitest unit test suite (62 tests across 10 suites)
 │   └── dist-cli/         # Prebuilt CLI bundle so `npx github:Zefa77/foxback` runs with zero build step
 ├── docs/                 # Product vision (design.md) & v1 spec (v1-spec.md)
 ├── index.html            # Static landing page served via GitHub Pages
