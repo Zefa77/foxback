@@ -10,6 +10,7 @@ const node_os_1 = __importDefault(require("node:os"));
 const node_path_1 = __importDefault(require("node:path"));
 const types_1 = require("../src/core/types");
 const chat_view_1 = require("../src/core/chat-view");
+const helpers_1 = require("../src/core/parsers/helpers");
 const store_1 = require("./store");
 const watcher_1 = require("./watcher");
 const notify_1 = require("./notify");
@@ -97,7 +98,7 @@ async function startFoxbackServer(opts = {}) {
             if (!enableOsNotifications)
                 return;
             const plain = (0, chat_view_1.explainFlagPlainly)(flag);
-            (0, notify_1.sendOsNotification)(`Foxback · ${plain.headline} (${session.agentLabel})`, `${session.workspaceName}: ${plain.explanation}`);
+            (0, notify_1.sendOsNotification)(`Foxback · ${plain.headline} (${session.agentLabel})`, `${(0, helpers_1.getSessionDisplayName)(session)}: ${plain.explanation}`);
         }
     });
     let actualPort = requestedPort;

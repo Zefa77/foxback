@@ -9,6 +9,7 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_os_1 = __importDefault(require("node:os"));
 const node_path_1 = __importDefault(require("node:path"));
 const chat_view_1 = require("../src/core/chat-view");
+const helpers_1 = require("../src/core/parsers/helpers");
 const prompt_builder_1 = require("../src/core/rescue/prompt-builder");
 const autostart_1 = require("./autostart");
 const clipboard_1 = require("./clipboard");
@@ -133,7 +134,7 @@ async function cmdRescue() {
     });
     const clip = (0, clipboard_1.copyToClipboard)(prompt);
     if (clip.ok) {
-        console.log(`Copied Rescue Prompt for ${target.agentLabel} (${target.workspaceName}) to clipboard.`);
+        console.log(`Copied Rescue Prompt for ${target.agentLabel} (${(0, helpers_1.getSessionDisplayName)(target)}) to clipboard.`);
     }
     else {
         console.log(`Could not copy automatically (${clip.error}). Here is your Rescue Prompt:\n`);
@@ -165,7 +166,7 @@ async function cmdExport(args) {
     const hidePaths = args.includes('--anon') || args.includes('--hide-paths');
     const outputPath = args.find((a) => !a.startsWith('-'));
     const saved = (0, commands_1.writeIncidentReport)(target, { outputPath, hidePaths });
-    console.log(`Saved scrubbed incident report for ${target.agentLabel} (${target.workspaceName}):`);
+    console.log(`Saved scrubbed incident report for ${target.agentLabel} (${(0, helpers_1.getSessionDisplayName)(target)}):`);
     console.log(`  ${saved.filePath}`);
 }
 async function cmdAutostart(subArg) {
@@ -241,7 +242,7 @@ async function cmdStatus() {
                     const liveTag = sess.isLive ? ' [LIVE]' : '';
                     for (const flag of sess.flags.filter((f) => f.severity === 'red')) {
                         const plain = (0, chat_view_1.explainFlagPlainly)(flag);
-                        console.log(`  [RED]${liveTag} ${sess.agentLabel} · ${sess.workspaceName} — ${plain.headline}`);
+                        console.log(`  [RED]${liveTag} ${sess.agentLabel} · ${(0, helpers_1.getSessionDisplayName)(sess)} — ${plain.headline}`);
                         console.log(`       ${plain.explanation}`);
                     }
                 }

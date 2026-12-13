@@ -15,6 +15,7 @@ const LIVE_WINDOW_MS = 1000 * 60 * 5;
 exports.FLAGGED_PIN_MS = 1000 * 60 * 30;
 const MAX_FILES_PER_AGENT = 25;
 const MAX_TAIL_BYTES = 512 * 1024;
+const HEAD_TITLE_BYTES = 32 * 1024;
 function yieldToEventLoop() {
     return new Promise((resolve) => setImmediate(resolve));
 }
@@ -242,16 +243,24 @@ class SessionWatcher {
     }
     async ingestFile(filePath, agentId, emitAlerts, notifyChange = true) {
         let raw;
+        let headRaw;
         let mtimeMs = Date.now();
         try {
             const stat = node_fs_1.default.statSync(filePath);
             mtimeMs = stat.mtimeMs;
             if (stat.size > MAX_TAIL_BYTES) {
                 const fd = node_fs_1.default.openSync(filePath, 'r');
-                const buf = Buffer.alloc(MAX_TAIL_BYTES);
-                node_fs_1.default.readSync(fd, buf, 0, buf.length, stat.size - buf.length);
-                node_fs_1.default.closeSync(fd);
-                raw = buf.toString('utf8');
+                try {
+                    const headBuf = Buffer.alloc(Math.min(HEAD_TITLE_BYTES, stat.size));
+                    node_fs_1.default.readSync(fd, headBuf, 0, headBuf.length, 0);
+                    headRaw = headBuf.toString('utf8');
+                    const buf = Buffer.alloc(MAX_TAIL_BYTES);
+                    node_fs_1.default.readSync(fd, buf, 0, buf.length, stat.size - buf.length);
+                    raw = buf.toString('utf8');
+                }
+                finally {
+                    node_fs_1.default.closeSync(fd);
+                }
             }
             else {
                 raw = node_fs_1.default.readFileSync(filePath, 'utf8');
@@ -262,6 +271,13 @@ class SessionWatcher {
         }
         const isLive = Date.now() - mtimeMs < LIVE_WINDOW_MS;
         const parsed = (0, registry_1.parseSessionContent)(raw, filePath, { agentId, isLive });
+        if (headRaw) {
+            const headParsed = (0, registry_1.parseSessionContent)(headRaw, filePath, { agentId, isLive });
+            const headHasUserPrompt = headParsed.steps.some((s) => s.kind === 'user' || s.messages.some((m) => m.role === 'user' && m.content.trim()));
+            if (headHasUserPrompt && headParsed.title?.trim()) {
+                parsed.title = headParsed.title.trim();
+            }
+        }
         const analyzed = (0, registry_2.analyzeSession)(parsed, this.settings.alerts);
         if (!emitAlerts) {
             for (const flag of analyzed.flags) {

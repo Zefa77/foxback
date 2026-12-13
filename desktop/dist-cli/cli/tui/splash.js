@@ -4,6 +4,7 @@ exports.PERSIMMON_HAZE_STOPS = void 0;
 exports.samplePersimmonHazePixel = samplePersimmonHazePixel;
 exports.renderSplashScreen = renderSplashScreen;
 const mascot_hd_1 = require("./mascot-hd");
+const wordmark_1 = require("./wordmark");
 const RESET = '\x1b[0m';
 const BOLD = '\x1b[1m';
 const ITALIC = '\x1b[3m';
@@ -17,7 +18,7 @@ exports.PERSIMMON_HAZE_STOPS = [
     { pos: 0.75, rgb: [226, 128, 88] }, // 75%  #E28058 bright persimmon orange
     { pos: 1.0, rgb: [212, 85, 48] } // 100% #D45530 deep burnt persimmon
 ];
-// Standard 8x8 Bayer matrix used for subtle fine print-grain micro-dithering
+// Standard 8x8 ordered Bayer dither matrix (0..63)
 const BAYER_8X8 = [
     [0, 32, 8, 40, 2, 34, 10, 42],
     [48, 16, 56, 24, 50, 18, 58, 26],
@@ -28,72 +29,118 @@ const BAYER_8X8 = [
     [15, 47, 7, 39, 13, 45, 5, 37],
     [63, 31, 55, 23, 61, 29, 53, 21]
 ];
-const INK_DARK = [24, 24, 27]; // #18181B
-const PILL_BG = [11, 12, 16]; // #0B0C10
-const PILL_TEXT = [250, 250, 250]; // #FAFAFA
-const PILL_DIM_EDGE = [52, 54, 64]; // #343640
-const PILL_GLOW_WHITE = [255, 248, 240]; // #FFF8F0
-const PILL_GLOW_AMBER = [251, 146, 60]; // #FB923C
-const PILL_GLOW_ORANGE = [234, 88, 12]; // #EA580C
+// Standard Unicode 2x4 Braille dot bitmasks (row 0..3, col 0..1)
+const BRAILLE_BITS = [
+    [0x01, 0x08],
+    [0x02, 0x10],
+    [0x04, 0x20],
+    [0x40, 0x80]
+];
+// Standard Unicode 2x2 Quadrant Block elements (bit0=TL, bit1=TR, bit2=BL, bit3=BR)
+const QUAD_CHARS = [
+    ' ', '▘', '▝', '▀',
+    '▖', '▌', '▞', '▛',
+    '▗', '▚', '▐', '▜',
+    '▄', '▙', '▟', '█'
+];
+const INK_DARK = [18, 17, 20]; // #121114 crisp solid obsidian ink
 function clampByte(n) {
     return Math.max(0, Math.min(255, Math.round(n)));
 }
-function lerp(a, b, t) {
-    return a + (b - a) * t;
-}
 function lerpRgb(a, b, t) {
-    const clamped = Math.max(0, Math.min(1, t));
+    const c = Math.max(0, Math.min(1, t));
     return [
-        clampByte(lerp(a[0], b[0], clamped)),
-        clampByte(lerp(a[1], b[1], clamped)),
-        clampByte(lerp(a[2], b[2], clamped))
+        clampByte(a[0] + (b[0] - a[0]) * c),
+        clampByte(a[1] + (b[1] - a[1]) * c),
+        clampByte(a[2] + (b[2] - a[2]) * c)
     ];
 }
+function getStopPair(t) {
+    const clamped = Math.max(0, Math.min(1, t));
+    let idx = 0;
+    for (let i = 0; i < exports.PERSIMMON_HAZE_STOPS.length - 1; i++) {
+        if (clamped >= exports.PERSIMMON_HAZE_STOPS[i].pos)
+            idx = i;
+    }
+    const s = exports.PERSIMMON_HAZE_STOPS[idx];
+    const e = exports.PERSIMMON_HAZE_STOPS[Math.min(idx + 1, exports.PERSIMMON_HAZE_STOPS.length - 1)];
+    const span = Math.max(0.0001, e.pos - s.pos);
+    return { start: s.rgb, end: e.rgb, localT: (clamped - s.pos) / span };
+}
+function samplePersimmonSmooth(t) {
+    const { start, end, localT } = getStopPair(t);
+    return lerpRgb(start, end, localT);
+}
 /**
- * Samples the smooth Persimmon Haze gradient with a subtle, fine 8x8 Bayer
- * micro-dither texture (no coarse blocky squares).
+ * Samples the authentic 8x8 Bayer-dithered Persimmon Haze gradient at
+ * subpixel coordinate (x, y) within a canvas of `totalPixelHeight`.
  */
 function samplePersimmonHazePixel(x, y, totalPixelHeight) {
     const t = totalPixelHeight <= 1 ? 0 : Math.max(0, Math.min(1, y / (totalPixelHeight - 1)));
-    let idx = 0;
-    for (let i = 0; i < exports.PERSIMMON_HAZE_STOPS.length - 1; i++) {
-        if (t >= exports.PERSIMMON_HAZE_STOPS[i].pos)
-            idx = i;
-    }
-    const start = exports.PERSIMMON_HAZE_STOPS[idx];
-    const end = exports.PERSIMMON_HAZE_STOPS[Math.min(idx + 1, exports.PERSIMMON_HAZE_STOPS.length - 1)];
-    const span = Math.max(0.0001, end.pos - start.pos);
-    const localT = (t - start.pos) / span;
-    // Smoothly interpolated base color
-    const baseR = lerp(start.rgb[0], end.rgb[0], localT);
-    const baseG = lerp(start.rgb[1], end.rgb[1], localT);
-    const baseB = lerp(start.rgb[2], end.rgb[2], localT);
-    // At exact top/bottom edges keep the pure Persimmon Haze stop color
-    if (y === 0 || y >= totalPixelHeight - 1) {
-        return [clampByte(baseR), clampByte(baseG), clampByte(baseB)];
-    }
-    // Subtle fine 8x8 Bayer micro-grain (+/- 4.5 RGB) so texture is delicate and never chunky
-    const bayerCentered = (BAYER_8X8[y & 7][x & 7] + 0.5) / 64 - 0.5;
-    const grain = bayerCentered * 9;
-    return [clampByte(baseR + grain), clampByte(baseG + grain), clampByte(baseB + grain)];
+    const { start, end, localT } = getStopPair(t);
+    const threshold = (BAYER_8X8[y & 7][x & 7] + 0.5) / 64;
+    return localT > threshold ? end : start;
+}
+function rgbDist2(a, b) {
+    const dr = a[0] - b[0];
+    const dg = a[1] - b[1];
+    const db = a[2] - b[2];
+    return dr * dr * 2 + dg * dg * 4 + db * db * 3;
 }
 /**
- * Samples the Foxback website's `.hero-title` animated orange shimmer
- * sweeping horizontally across the title letters.
+ * Finds the exact optimal 2-color Unicode quadrant block character (2x2 subpixels)
+ * minimizing weighted RGB distance across TL, TR, BL, BR.
  */
-function sampleHeroTitleShimmer(u, tick) {
-    const phase = (tick * 0.032) % 1;
-    const distRaw = Math.abs(((u - phase + 1.5) % 1) - 0.5);
-    if (distRaw < 0.07) {
-        return lerpRgb([255, 237, 213], [251, 146, 60], distRaw / 0.07);
+function solveQuadrantCell(c00, c10, c01, c11) {
+    if (c00[0] === c10[0] && c00[1] === c10[1] && c00[2] === c10[2] &&
+        c00[0] === c01[0] && c00[1] === c01[1] && c00[2] === c01[2] &&
+        c00[0] === c11[0] && c00[1] === c11[1] && c00[2] === c11[2]) {
+        return { ch: ' ', fgColor: c00, bgColor: c00 };
     }
-    if (distRaw < 0.17) {
-        return lerpRgb([251, 146, 60], [234, 88, 12], (distRaw - 0.07) / 0.1);
+    const cols = [c00, c10, c01, c11];
+    let bestErr = Number.POSITIVE_INFINITY;
+    let bestMask = 15;
+    let bestFg = c00;
+    let bestBg = c00;
+    for (let mask = 1; mask < 8; mask++) {
+        let fgR = 0;
+        let fgG = 0;
+        let fgB = 0;
+        let fgN = 0;
+        let bgR = 0;
+        let bgG = 0;
+        let bgB = 0;
+        let bgN = 0;
+        for (let bit = 0; bit < 4; bit++) {
+            const c = cols[bit];
+            if ((mask >> bit) & 1) {
+                fgR += c[0];
+                fgG += c[1];
+                fgB += c[2];
+                fgN++;
+            }
+            else {
+                bgR += c[0];
+                bgG += c[1];
+                bgB += c[2];
+                bgN++;
+            }
+        }
+        const fgCand = [Math.round(fgR / fgN), Math.round(fgG / fgN), Math.round(fgB / fgN)];
+        const bgCand = [Math.round(bgR / bgN), Math.round(bgG / bgN), Math.round(bgB / bgN)];
+        let err = 0;
+        for (let bit = 0; bit < 4; bit++) {
+            const target = ((mask >> bit) & 1) ? fgCand : bgCand;
+            err += rgbDist2(cols[bit], target);
+        }
+        if (err < bestErr) {
+            bestErr = err;
+            bestMask = mask;
+            bestFg = fgCand;
+            bestBg = bgCand;
+        }
     }
-    if (distRaw < 0.28) {
-        return lerpRgb([234, 88, 12], INK_DARK, (distRaw - 0.17) / 0.11);
-    }
-    return INK_DARK;
+    return { ch: QUAD_CHARS[bestMask], fgColor: bestFg, bgColor: bestBg };
 }
 class SplashCanvas {
     width;
@@ -102,137 +149,158 @@ class SplashCanvas {
     constructor(width, height) {
         this.width = Math.max(20, width);
         this.height = Math.max(12, height);
-        const totalPxH = this.height * 2;
-        this.grid = Array.from({ length: this.height }, (_, r) => Array.from({ length: this.width }, (_, c) => ({
-            ch: '▀',
-            fgColor: samplePersimmonHazePixel(c, r * 2, totalPxH),
-            bgColor: samplePersimmonHazePixel(c, r * 2 + 1, totalPxH)
-        })));
+        const totalBrailleH = this.height * 4;
+        this.grid = Array.from({ length: this.height }, (_, r) => Array.from({ length: this.width }, (_, c) => this.makeBrailleBgCell(c, r, totalBrailleH)));
     }
-    getBgAt(row, col) {
-        const r = Math.max(0, Math.min(this.height - 1, row));
-        const c = Math.max(0, Math.min(this.width - 1, col));
-        return samplePersimmonHazePixel(c, r * 2, this.height * 2);
+    /**
+     * Renders a fine 2x4 Unicode Braille 8x8 Bayer-dithered Persimmon Haze cell
+     * (small crisp square micro-dots with a seamless 50% transition across stops).
+     */
+    makeBrailleBgCell(col, row, totalBrailleH) {
+        const tMid = totalBrailleH <= 1 ? 0 : (row * 4 + 1.5) / (totalBrailleH - 1);
+        const { start, end, localT } = getStopPair(tMid);
+        let bitsOn = 0;
+        let invBitsOn = 0;
+        let countEnd = 0;
+        for (let dy = 0; dy < 4; dy++) {
+            const by = row * 4 + dy;
+            const tRow = totalBrailleH <= 1 ? 0 : Math.max(0, Math.min(1, by / (totalBrailleH - 1)));
+            const { start: rStart, end: rEnd, localT: rLocalT } = getStopPair(tRow);
+            // Compare against this cell's band end color
+            const sameBand = rEnd[0] === end[0] && rEnd[1] === end[1] && rEnd[2] === end[2];
+            for (let dx = 0; dx < 2; dx++) {
+                const bx = col * 2 + dx;
+                const threshold = (BAYER_8X8[by & 7][bx & 7] + 0.5) / 64;
+                const pixelIsEnd = sameBand ? rLocalT > threshold : (rStart[0] === end[0] && rStart[1] === end[1]);
+                const bit = BRAILLE_BITS[dy][dx];
+                if (pixelIsEnd) {
+                    bitsOn |= bit;
+                    countEnd++;
+                }
+                else {
+                    invBitsOn |= bit;
+                }
+            }
+        }
+        if (countEnd === 0) {
+            return { ch: ' ', fgColor: start, bgColor: start };
+        }
+        if (countEnd === 8) {
+            return { ch: ' ', fgColor: end, bgColor: end };
+        }
+        // Smoothly transition background across the 50% crossover so there is zero horizontal seam
+        if (localT <= 0.5) {
+            const mix = Math.max(0, (localT - 0.36) / 0.14) * 0.5;
+            return {
+                ch: String.fromCharCode(0x2800 + bitsOn),
+                fgColor: end,
+                bgColor: lerpRgb(start, end, mix)
+            };
+        }
+        else {
+            const mix = Math.max(0, (0.64 - localT) / 0.14) * 0.5;
+            return {
+                ch: String.fromCharCode(0x2800 + invBitsOn),
+                fgColor: start,
+                bgColor: lerpRgb(end, start, mix)
+            };
+        }
     }
-    setCell(row, col, ch, fgColor, bgColor, opts) {
-        if (row < 0 || row >= this.height || col < 0 || col >= this.width)
-            return;
-        this.grid[row][col] = {
-            ch,
-            fgColor,
-            bgColor,
-            bold: opts?.bold,
-            italic: opts?.italic
-        };
+    getSmoothBgAtSubpixel(row, dy) {
+        const totalQuadH = this.height * 2;
+        const t = totalQuadH <= 1 ? 0 : (row * 2 + dy) / (totalQuadH - 1);
+        return samplePersimmonSmooth(t);
     }
-    putTextOnGradient(row, col, text, fgColor, opts) {
+    /**
+     * Stamps the razor-sharp 2x2 quadrant-block Foxback mascot onto the canvas.
+     * Empty cells remain untouched so the fine Braille Bayer dither shows cleanly around it.
+     */
+    stampQuadSprite(sprite, startRow, startCol) {
+        const { cols: sCols, rows: sRows, quadWidth: qw, data } = sprite;
+        for (let fr = 0; fr < sRows; fr++) {
+            const gr = startRow + fr;
+            if (gr < 0 || gr >= this.height)
+                continue;
+            for (let fc = 0; fc < sCols; fc++) {
+                const gc = startCol + fc;
+                if (gc < 0 || gc >= this.width)
+                    continue;
+                let anyOpaque = false;
+                const sub = [];
+                for (let dy = 0; dy < 2; dy++) {
+                    const sy = fr * 2 + dy;
+                    const rowOff = sy * qw * 4;
+                    for (let dx = 0; dx < 2; dx++) {
+                        const sx = fc * 2 + dx;
+                        const idx = rowOff + sx * 4;
+                        if (data[idx + 3] >= 128) {
+                            anyOpaque = true;
+                            sub.push([data[idx], data[idx + 1], data[idx + 2]]);
+                        }
+                        else {
+                            sub.push(this.getSmoothBgAtSubpixel(gr, dy));
+                        }
+                    }
+                }
+                if (anyOpaque) {
+                    const solved = solveQuadrantCell(sub[0], sub[1], sub[2], sub[3]);
+                    this.grid[gr][gc] = solved;
+                }
+            }
+        }
+    }
+    /**
+     * Stamps the crisp, compact solid-ink "Foxback" wordmark with zero blur
+     * and zero color shimmer running through the letters.
+     */
+    stampQuadWordmark(wordmark, startRow, startCol) {
+        const { cols: wCols, rows: wRows, quadWidth: qw, mask } = wordmark;
+        for (let wr = 0; wr < wRows; wr++) {
+            const gr = startRow + wr;
+            if (gr < 0 || gr >= this.height)
+                continue;
+            for (let wc = 0; wc < wCols; wc++) {
+                const gc = startCol + wc;
+                if (gc < 0 || gc >= this.width)
+                    continue;
+                let anyInk = false;
+                const sub = [];
+                for (let dy = 0; dy < 2; dy++) {
+                    const wy = wr * 2 + dy;
+                    const rowOff = wy * qw;
+                    for (let dx = 0; dx < 2; dx++) {
+                        const wx = wc * 2 + dx;
+                        if (mask[rowOff + wx] > 0) {
+                            anyInk = true;
+                            sub.push(INK_DARK);
+                        }
+                        else {
+                            sub.push(this.getSmoothBgAtSubpixel(gr, dy));
+                        }
+                    }
+                }
+                if (anyInk) {
+                    const solved = solveQuadrantCell(sub[0], sub[1], sub[2], sub[3]);
+                    this.grid[gr][gc] = solved;
+                }
+            }
+        }
+    }
+    putText(row, col, text, fgColor, opts) {
         if (row < 0 || row >= this.height)
             return;
+        const rowBg = samplePersimmonSmooth((row + 0.5) / this.height);
         for (let i = 0; i < text.length; i++) {
             const c = col + i;
             if (c < 0 || c >= this.width)
                 continue;
-            this.setCell(row, c, text[i], fgColor, this.getBgAt(row, c), opts);
-        }
-    }
-    /**
-     * Stamps the solid, full-color half-block Foxback sprite directly onto the
-     * Persimmon Haze gradient. Transparent pixels seamlessly reveal the gradient behind.
-     */
-    stampSpriteOnGradient(sprite, startRow, startCol) {
-        const totalPxH = this.height * 2;
-        for (let py = 0; py < sprite.height; py += 2) {
-            const gr = startRow + Math.floor(py / 2);
-            if (gr < 0 || gr >= this.height)
-                continue;
-            const topRowStr = sprite.rows[py] ?? '';
-            const botRowStr = sprite.rows[py + 1] ?? '';
-            for (let px = 0; px < sprite.width; px++) {
-                const gc = startCol + px;
-                if (gc < 0 || gc >= this.width)
-                    continue;
-                const topKey = topRowStr[px] ?? '.';
-                const botKey = botRowStr[px] ?? '.';
-                if (topKey === '.' && botKey === '.')
-                    continue;
-                const topRgb = mascot_hd_1.MASCOT_PALETTE[topKey] ?? samplePersimmonHazePixel(gc, gr * 2, totalPxH);
-                const botRgb = mascot_hd_1.MASCOT_PALETTE[botKey] ?? samplePersimmonHazePixel(gc, gr * 2 + 1, totalPxH);
-                this.setCell(gr, gc, '▀', topRgb, botRgb);
-            }
-        }
-    }
-    /**
-     * Renders crisp native terminal text "F O X B A C K" (never blocky pixel text)
-     * with the website's flowing orange gradient shimmer sweeping through the letters.
-     */
-    stampFoxbackTitle(row, tick) {
-        const title = this.width >= 44 ? 'F O X B A C K' : 'Foxback';
-        const startCol = Math.max(0, Math.floor((this.width - title.length) / 2));
-        for (let i = 0; i < title.length; i++) {
-            const c = startCol + i;
-            const u = i / Math.max(1, title.length - 1);
-            const color = sampleHeroTitleShimmer(u, tick);
-            this.setCell(row, c, title[i], color, this.getBgAt(row, c), { bold: true });
-        }
-    }
-    /**
-     * Draws a clean, thin-border rounded black pill (`╭──╮` / `│ ... │` / `╰──╯`)
-     * with a smooth glowing amber-to-white highlight around the right curve.
-     */
-    stampGlowingPill(centerRow, tick) {
-        const fullLabel = '  >_  Click any button to continue  →  ';
-        const compactLabel = ' >_ Click any button → ';
-        const label = this.width >= fullLabel.length + 6 ? fullLabel : compactLabel;
-        const innerW = Math.min(this.width - 6, label.length);
-        const pillW = innerW + 2;
-        const startCol = Math.max(1, Math.floor((this.width - pillW) / 2));
-        const pulse = 0.72 + 0.28 * Math.sin(tick * 0.22);
-        const borderColorAt = (normX, isBottom) => {
-            if (normX >= 0.92) {
-                return lerpRgb(PILL_GLOW_AMBER, PILL_GLOW_WHITE, pulse);
-            }
-            if (normX >= 0.72) {
-                const t = (normX - 0.72) / 0.2;
-                return lerpRgb(isBottom ? PILL_GLOW_ORANGE : PILL_DIM_EDGE, PILL_GLOW_AMBER, t * pulse);
-            }
-            if (isBottom && normX >= 0.4) {
-                const t = (normX - 0.4) / 0.32;
-                return lerpRgb(PILL_DIM_EDGE, PILL_GLOW_ORANGE, t * 0.65 * pulse);
-            }
-            return PILL_DIM_EDGE;
-        };
-        const topRow = centerRow - 1;
-        const midRow = centerRow;
-        const botRow = centerRow + 1;
-        // Top rounded hairline border floating cleanly over the smooth gradient
-        for (let i = 0; i < pillW; i++) {
-            const c = startCol + i;
-            const normX = i / Math.max(1, pillW - 1);
-            const ch = i === 0 ? '╭' : i === pillW - 1 ? '╮' : '─';
-            this.setCell(topRow, c, ch, borderColorAt(normX, false), this.getBgAt(topRow, c));
-        }
-        // Middle row: solid deep obsidian capsule with crisp white text + glowing right curve
-        for (let i = 0; i < pillW; i++) {
-            const c = startCol + i;
-            if (i === 0) {
-                this.setCell(midRow, c, '│', PILL_DIM_EDGE, PILL_BG);
-            }
-            else if (i === pillW - 1) {
-                const rightRim = lerpRgb(PILL_GLOW_AMBER, PILL_GLOW_WHITE, pulse);
-                this.setCell(midRow, c, '│', rightRim, PILL_BG, { bold: true });
-            }
-            else {
-                const textIdx = i - 1;
-                const ch = label[textIdx] ?? ' ';
-                this.setCell(midRow, c, ch, PILL_TEXT, PILL_BG, { bold: true });
-            }
-        }
-        // Bottom rounded hairline border with warm orange-to-white underglow on right curve
-        for (let i = 0; i < pillW; i++) {
-            const c = startCol + i;
-            const normX = i / Math.max(1, pillW - 1);
-            const ch = i === 0 ? '╰' : i === pillW - 1 ? '╯' : '─';
-            this.setCell(botRow, c, ch, borderColorAt(normX, true), this.getBgAt(botRow, c));
+            this.grid[row][c] = {
+                ch: text[i],
+                fgColor,
+                bgColor: rowBg,
+                bold: opts?.bold,
+                italic: opts?.italic
+            };
         }
     }
     toAnsi() {
@@ -259,41 +327,52 @@ class SplashCanvas {
         return lines.join('\n');
     }
 }
-function renderSplashScreen(snapshot, width, height, tick = 0) {
+function renderSplashScreen(snapshot, width, height, _tick = 0) {
     const cols = Math.max(36, width);
     const rows = Math.max(14, height);
     const canvas = new SplashCanvas(cols, rows);
-    // Pick solid half-block Foxback sprite size that fits comfortably
-    let sprite = null;
-    if (rows >= 29 && cols >= mascot_hd_1.FOXBACK_SPRITE_WIDE.width + 8) {
-        sprite = mascot_hd_1.FOXBACK_SPRITE_WIDE;
-    }
-    else if (rows >= 21 && cols >= mascot_hd_1.FOXBACK_SPRITE_COMPACT.width + 8) {
-        sprite = mascot_hd_1.FOXBACK_SPRITE_COMPACT;
-    }
-    const spriteRows = sprite ? Math.ceil(sprite.height / 2) : 0;
-    // Centerpiece height: sprite + gap(1) + title(1) + subtitle(1) + gap(1) + pill(3)
-    const contentHeight = (spriteRows > 0 ? spriteRows + 1 : 0) + 1 + 1 + 1 + 3;
-    const usableRows = rows - 2;
-    let curRow = Math.max(1, Math.floor((usableRows - contentHeight) / 2));
-    // 1. Solid full-color Foxback mascot directly on the smooth Persimmon Haze gradient
+    // Reserve bottom row for quiet status bar
+    const usableRows = Math.max(10, rows - 1);
+    const maxContentCols = Math.max(20, cols - 6);
+    // Keep "Foxback" crisp, clear, and compact (never oversized)
+    const gap1 = 1;
+    const gap2 = 1;
+    const promptRows = 1;
+    const targetWordRows = rows >= 42 ? 6 : rows >= 29 ? 5 : rows >= 21 ? 4 : 3;
+    const wordmark = (0, wordmark_1.selectFoxbackWordmark)(maxContentCols, targetWordRows);
+    const wordRows = wordmark ? wordmark.rows : 1;
+    // Keep the fox logo slightly smaller so the entire lockup sits centered with breathing room
+    const desiredFoxCap = rows >= 42 ? 19 : rows >= 34 ? 16 : rows >= 28 ? 14 : rows >= 22 ? 11 : 9;
+    const availableForFox = Math.max(0, usableRows - wordRows - gap1 - gap2 - promptRows - 4);
+    const foxMaxRows = Math.min(desiredFoxCap, availableForFox);
+    const sprite = (0, mascot_hd_1.selectFoxbackSprite)(maxContentCols, foxMaxRows);
+    const foxRows = sprite ? sprite.rows : 0;
+    const totalRows = (foxRows > 0 ? foxRows + gap1 : 0) + wordRows + gap2 + promptRows;
+    let curRow = Math.max(1, Math.floor((usableRows - totalRows) / 2));
+    // 1. Official Foxback mascot centered in the middle (razor-sharp 2x2 quadrant blocks)
     if (sprite) {
-        const mCol = Math.max(0, Math.floor((cols - sprite.width) / 2));
-        canvas.stampSpriteOnGradient(sprite, curRow, mCol);
-        curRow += spriteRows + 1;
+        const foxCol = Math.max(0, Math.floor((cols - sprite.cols) / 2));
+        canvas.stampQuadSprite(sprite, curRow, foxCol);
+        curRow += sprite.rows + gap1;
     }
-    // 2. Crisp native font "F O X B A C K" title with animated orange shimmer
-    canvas.stampFoxbackTitle(curRow, tick);
-    curRow += 1;
-    // 3. Clean italic subtitle directly on the gradient
-    const subtitle = 'Passive AI agent watchdog.';
-    const subCol = Math.max(0, Math.floor((cols - subtitle.length) / 2));
-    canvas.putTextOnGradient(curRow, subCol, subtitle, INK_DARK, { italic: true });
-    curRow += 3;
-    // 4. Thin-border rounded glowing black pill: >_ Click any button to continue →
-    const pillRow = Math.min(rows - 3, curRow);
-    canvas.stampGlowingPill(pillRow, tick);
-    // 5. Quiet bottom status footer directly on the deep-persimmon band
+    // 2. Crisp, compact solid-ink "Foxback" wordmark centered directly beneath the fox
+    if (wordmark) {
+        const wordCol = Math.max(0, Math.floor((cols - wordmark.cols) / 2));
+        canvas.stampQuadWordmark(wordmark, curRow, wordCol);
+        curRow += wordmark.rows + gap2;
+    }
+    else {
+        const fallbackTitle = 'Foxback';
+        const titleCol = Math.max(0, Math.floor((cols - fallbackTitle.length) / 2));
+        canvas.putText(curRow, titleCol, fallbackTitle, INK_DARK, { bold: true });
+        curRow += 1 + gap2;
+    }
+    // 3. Clear "Click any key to continue" prompt directly under Foxback (no button)
+    const continuePrompt = ' Click any key to continue ';
+    const promptRow = Math.min(rows - 2, curRow);
+    const promptCol = Math.max(0, Math.floor((cols - continuePrompt.length) / 2));
+    canvas.putText(promptRow, promptCol, continuePrompt, INK_DARK, { bold: true });
+    // 4. Quiet bottom status line directly on the deep burnt-persimmon band (zero buttons)
     const footerRow = rows - 1;
     const liveCount = snapshot.sessions.filter((s) => s.isLive).length;
     const watchLabel = snapshot.paused ? '● Paused' : '● Watching';
@@ -302,7 +381,7 @@ function renderSplashScreen(snapshot, width, height, tick = 0) {
         ? ` ${watchLabel}${livePart} · Claude Code · Codex · Antigravity`
         : ` ${watchLabel}${livePart}`;
     const rightFooter = 'v1.0 ';
-    canvas.putTextOnGradient(footerRow, 1, leftFooter, INK_DARK);
-    canvas.putTextOnGradient(footerRow, Math.max(1, cols - rightFooter.length - 1), rightFooter, INK_DARK);
+    canvas.putText(footerRow, 1, leftFooter, INK_DARK);
+    canvas.putText(footerRow, Math.max(1, cols - rightFooter.length - 1), rightFooter, INK_DARK);
     return canvas.toAnsi();
 }

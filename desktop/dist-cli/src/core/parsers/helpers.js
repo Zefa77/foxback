@@ -9,6 +9,7 @@ exports.unquoteArg = unquoteArg;
 exports.cleanUserPrompt = cleanUserPrompt;
 exports.cleanWorkspaceLabel = cleanWorkspaceLabel;
 exports.deriveChatTitle = deriveChatTitle;
+exports.getSessionDisplayName = getSessionDisplayName;
 exports.deriveWorkspaceName = deriveWorkspaceName;
 exports.finalizeSession = finalizeSession;
 const scrubber_1 = require("../privacy/scrubber");
@@ -170,6 +171,17 @@ function deriveChatTitle(firstPrompt, fallbackWorkspace) {
         return `${clipped.replace(/[,.;:!?-]+$/, '')}…`;
     }
     return cleanWorkspaceLabel(fallbackWorkspace);
+}
+/**
+ * Returns the best human-readable name for a session in the terminal UI,
+ * CLI output, and OS notifications — preferring the derived chat title over
+ * raw folder or UUID-based workspace names like `agy-8c0e49e5`.
+ */
+function getSessionDisplayName(session) {
+    const title = session.title?.trim();
+    if (title)
+        return title;
+    return cleanWorkspaceLabel(session.workspaceName);
 }
 function deriveWorkspaceName(sourcePath, fallback = 'workspace') {
     const normalized = (0, scrubber_1.normalizePath)(sourcePath);

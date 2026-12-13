@@ -6,6 +6,7 @@ exports.getDisplaySessions = getDisplaySessions;
 exports.getSettingsRows = getSettingsRows;
 exports.renderCockpit = renderCockpit;
 const chat_view_1 = require("../../src/core/chat-view");
+const helpers_1 = require("../../src/core/parsers/helpers");
 const step_summary_1 = require("../../src/core/step-summary");
 const prompt_builder_1 = require("../../src/core/rescue/prompt-builder");
 const watcher_1 = require("../watcher");
@@ -391,7 +392,7 @@ function renderStepInspectorOverlay(canvas, session, ui) {
     const steps = session.steps;
     const cursor = Math.max(0, Math.min(ui.inspectorCursor ?? steps.length - 1, steps.length - 1));
     const activeStep = steps[cursor];
-    const headerTitle = `Steps · ${session.workspaceName} (${session.agentLabel})`;
+    const headerTitle = `Steps · ${(0, helpers_1.getSessionDisplayName)(session)} (${session.agentLabel})`;
     const headerMeta = `${steps.length} steps · $${session.totalCostUsd.toFixed(2)}`;
     canvas.putText(2, col, truncateText(headerTitle, Math.max(12, colW - headerMeta.length - 2)), `${BOLD}${C_ORANGE}`);
     canvas.putText(2, col + colW - headerMeta.length, headerMeta, C_DIM);
@@ -514,7 +515,7 @@ function renderLeftRail(canvas, sessions, selectedIdx, selected, mutedSet, start
             const barStyle = isSel ? C_ORANGE : C_LINE;
             canvas.setCell(curRow, col, barCh, barStyle);
             canvas.setCell(curRow + 1, col, barCh, barStyle);
-            canvas.putText(curRow, col + 2, truncateText(s.workspaceName, nameMax), isSel ? `${BOLD}${C_WHITE}` : C_SUB);
+            canvas.putText(curRow, col + 2, truncateText((0, helpers_1.getSessionDisplayName)(s), nameMax), isSel ? `${BOLD}${C_WHITE}` : C_SUB);
             canvas.putText(curRow, col + colW - costStr.length, costStr, isSel ? `${BOLD}${C_ORANGE}` : C_DIM);
             const stateWord = isMuted
                 ? 'Muted'
@@ -559,7 +560,7 @@ function renderRightInspector(canvas, selected, mutedSet, startRow, col, colW) {
     const topFlag = getTopFlag(selected);
     if (!topFlag) {
         canvas.putText(startRow, col, 'ALL CLEAR', `${BOLD}${C_GREEN}`);
-        canvas.putText(startRow, col + 11, truncateText(`·  ${selected.workspaceName}`, colW - 11), C_SUB);
+        canvas.putText(startRow, col + 11, truncateText(`·  ${(0, helpers_1.getSessionDisplayName)(selected)}`, colW - 11), C_SUB);
         canvas.putText(startRow + 2, col, truncateText('Running smoothly — no loops or waste.', colW), C_WHITE);
         canvas.putText(startRow + 3, col, truncateText('Foxback will pop up the moment this', colW), C_SUB);
         canvas.putText(startRow + 4, col, truncateText('agent gets stuck, spikes, or deletes code.', colW), C_SUB);
@@ -646,7 +647,7 @@ function renderNarrowLayout(canvas, sessions, selectedIdx, selected, mutedSet) {
             const isSel = i === selectedIdx;
             const costStr = `$${s.totalCostUsd.toFixed(2)}`;
             canvas.setCell(curRow, col, isSel ? '█' : '▎', isSel ? C_ORANGE : C_LINE);
-            const label = `${s.workspaceName} (${s.agentLabel})`;
+            const label = `${(0, helpers_1.getSessionDisplayName)(s)} (${s.agentLabel})`;
             canvas.putText(curRow, col + 2, truncateText(label, colW - costStr.length - 4), isSel ? `${BOLD}${C_WHITE}` : C_SUB);
             canvas.putText(curRow, col + colW - costStr.length, costStr, isSel ? `${BOLD}${C_ORANGE}` : C_DIM);
             curRow += 1;
