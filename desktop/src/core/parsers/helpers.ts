@@ -169,6 +169,17 @@ export function deriveChatTitle(firstPrompt: string | undefined, fallbackWorkspa
   return cleanWorkspaceLabel(fallbackWorkspace);
 }
 
+/**
+ * Returns the best human-readable name for a session in the terminal UI,
+ * CLI output, and OS notifications — preferring the derived chat title over
+ * raw folder or UUID-based workspace names like `agy-8c0e49e5`.
+ */
+export function getSessionDisplayName(session: Pick<Session, 'title' | 'workspaceName'>): string {
+  const title = session.title?.trim();
+  if (title) return title;
+  return cleanWorkspaceLabel(session.workspaceName);
+}
+
 export function deriveWorkspaceName(sourcePath: string, fallback = 'workspace'): string {
   const normalized = normalizePath(sourcePath);
   const parts = normalized.split('/').filter(Boolean);
