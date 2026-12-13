@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { explainFlagPlainly } from '../src/core/chat-view';
+import { getSessionDisplayName } from '../src/core/parsers/helpers';
 import { buildRescuePrompt } from '../src/core/rescue/prompt-builder';
 import { FoxbackStateSnapshot } from '../src/core/types';
 import {
@@ -171,7 +172,7 @@ async function cmdRescue(): Promise<void> {
   });
   const clip = copyToClipboard(prompt);
   if (clip.ok) {
-    console.log(`Copied Rescue Prompt for ${target.agentLabel} (${target.workspaceName}) to clipboard.`);
+    console.log(`Copied Rescue Prompt for ${target.agentLabel} (${getSessionDisplayName(target)}) to clipboard.`);
   } else {
     console.log(`Could not copy automatically (${clip.error}). Here is your Rescue Prompt:\n`);
     console.log(prompt);
@@ -206,7 +207,7 @@ async function cmdExport(args: string[]): Promise<void> {
   const hidePaths = args.includes('--anon') || args.includes('--hide-paths');
   const outputPath = args.find((a) => !a.startsWith('-'));
   const saved = writeIncidentReport(target, { outputPath, hidePaths });
-  console.log(`Saved scrubbed incident report for ${target.agentLabel} (${target.workspaceName}):`);
+  console.log(`Saved scrubbed incident report for ${target.agentLabel} (${getSessionDisplayName(target)}):`);
   console.log(`  ${saved.filePath}`);
 }
 
@@ -282,7 +283,7 @@ async function cmdStatus(): Promise<void> {
           const liveTag = sess.isLive ? ' [LIVE]' : '';
           for (const flag of sess.flags.filter((f) => f.severity === 'red')) {
             const plain = explainFlagPlainly(flag);
-            console.log(`  [RED]${liveTag} ${sess.agentLabel} · ${sess.workspaceName} — ${plain.headline}`);
+            console.log(`  [RED]${liveTag} ${sess.agentLabel} · ${getSessionDisplayName(sess)} — ${plain.headline}`);
             console.log(`       ${plain.explanation}`);
           }
         }

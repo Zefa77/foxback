@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { AppSettings, DEFAULT_SETTINGS, FoxbackStateSnapshot } from '../src/core/types';
 import { explainFlagPlainly } from '../src/core/chat-view';
+import { getSessionDisplayName } from '../src/core/parsers/helpers';
 import { loadSettings, saveSettings } from './store';
 import { SessionWatcher } from './watcher';
 import { sendOsNotification } from './notify';
@@ -111,7 +112,7 @@ export async function startFoxbackServer(opts: StartServerOptions = {}): Promise
       const plain = explainFlagPlainly(flag);
       sendOsNotification(
         `Foxback · ${plain.headline} (${session.agentLabel})`,
-        `${session.workspaceName}: ${plain.explanation}`
+        `${getSessionDisplayName(session)}: ${plain.explanation}`
       );
     }
   });
