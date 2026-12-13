@@ -42,6 +42,7 @@ async function runInteractiveTui(daemonUrl) {
         settingsCursor: 0,
         inspectorOpen: false,
         inspectorCursor: 0,
+        steerPrompt: null,
         showDemo: false,
         autostartEnabled: (0, autostart_1.getAutostartStatus)().enabled,
         toast: null
@@ -191,6 +192,65 @@ async function runInteractiveTui(daemonUrl) {
             }
             const sessions = (0, render_1.getDisplaySessions)(snapshot, ui.showDemo);
             const selected = sessions[Math.max(0, Math.min(ui.selectedIndex, Math.max(0, sessions.length - 1)))];
+            if (ui.steerPrompt) {
+                if (chunk === '\x1b') {
+                    ui.steerPrompt = null;
+                    draw();
+                    return;
+                }
+                if (chunk === '\r' || chunk === '\n') {
+                    const pending = ui.steerPrompt;
+                    ui.steerPrompt = null;
+                    if (selected) {
+                        const note = pending.text.trim();
+                        const prompt = (0, prompt_builder_1.buildRescuePrompt)(selected, pending.stepIndex, {
+                            mode: pending.mode,
+                            steerNote: note || undefined
+                        });
+                        const res = (0, clipboard_1.copyToClipboard)(prompt);
+                        const label = pending.mode === 'nudge' ? 'Rescue Prompt' : 'Fresh Handoff';
+                        showToast(res.ok
+                            ? note
+                                ? `Copied ${label} with note`
+                                : `Copied ${label} to clipboard`
+                            : `Clipboard error: ${res.error}`);
+                    }
+                    else {
+                        draw();
+                    }
+                    return;
+                }
+                if (chunk === '\x7f' || chunk === '\b') {
+                    ui.steerPrompt = { ...ui.steerPrompt, text: ui.steerPrompt.text.slice(0, -1) };
+                    draw();
+                    return;
+                }
+                // Ignore ANSI escape sequences (arrow keys, etc.) while typing
+                if (chunk.startsWith('\x1b'))
+                    return;
+                const printable = chunk.replace(/[\x00-\x1f\x7f]/g, '');
+                if (printable.length > 0) {
+                    ui.steerPrompt = {
+                        ...ui.steerPrompt,
+                        text: (ui.steerPrompt.text + printable).slice(0, 160)
+                    };
+                    draw();
+                }
+                return;
+            }
+            const copyGitUndo = (fromStepIndex) => {
+                if (!selected)
+                    return;
+                const undo = (0, prompt_builder_1.buildGitUndoCommand)(selected, fromStepIndex);
+                if (!undo) {
+                    showToast('No edited files to undo in this session');
+                    return;
+                }
+                const res = (0, clipboard_1.copyToClipboard)(undo.command);
+                showToast(res.ok
+                    ? `Copied git undo for ${undo.files.length} file${undo.files.length === 1 ? '' : 's'}`
+                    : `Clipboard error: ${res.error}`, 3200);
+            };
             const exportSelectedReport = () => {
                 if (!selected)
                     return;
@@ -219,20 +279,48 @@ async function runInteractiveTui(daemonUrl) {
                     draw();
                     return;
                 }
+                if ((chunk === 'n' || chunk === 'N') && stepCount > 0) {
+                    const nextIdx = (0, render_1.findAdjacentFlagStep)(selected, ui.inspectorCursor ?? 0, 1);
+                    if (nextIdx === null) {
+                        showToast('No flagged problems in this session');
+                    }
+                    else {
+                        ui.inspectorCursor = nextIdx;
+                        draw();
+                    }
+                    return;
+                }
+                if ((chunk === 'p' || chunk === 'P') && stepCount > 0) {
+                    const prevIdx = (0, render_1.findAdjacentFlagStep)(selected, ui.inspectorCursor ?? 0, -1);
+                    if (prevIdx === null) {
+                        showToast('No flagged problems in this session');
+                    }
+                    else {
+                        ui.inspectorCursor = prevIdx;
+                        draw();
+                    }
+                    return;
+                }
                 if ((chunk === 'r' || chunk === 'R') && selected) {
-                    const prompt = (0, prompt_builder_1.buildRescuePrompt)(selected, ui.inspectorCursor ?? Math.max(0, stepCount - 1), {
-                        mode: 'nudge'
-                    });
-                    const res = (0, clipboard_1.copyToClipboard)(prompt);
-                    showToast(res.ok ? 'Copied Rescue Prompt for step' : `Clipboard error: ${res.error}`);
+                    ui.steerPrompt = {
+                        mode: 'nudge',
+                        stepIndex: ui.inspectorCursor ?? Math.max(0, stepCount - 1),
+                        text: ''
+                    };
+                    draw();
                     return;
                 }
                 if ((chunk === 'h' || chunk === 'H') && selected) {
-                    const prompt = (0, prompt_builder_1.buildRescuePrompt)(selected, ui.inspectorCursor ?? Math.max(0, stepCount - 1), {
-                        mode: 'fresh'
-                    });
-                    const res = (0, clipboard_1.copyToClipboard)(prompt);
-                    showToast(res.ok ? 'Copied Fresh Handoff for step' : `Clipboard error: ${res.error}`);
+                    ui.steerPrompt = {
+                        mode: 'fresh',
+                        stepIndex: ui.inspectorCursor ?? Math.max(0, stepCount - 1),
+                        text: ''
+                    };
+                    draw();
+                    return;
+                }
+                if ((chunk === 'u' || chunk === 'U') && selected) {
+                    copyGitUndo(ui.inspectorCursor ?? 0);
                     return;
                 }
                 if (chunk === 'e' || chunk === 'E') {
@@ -292,20 +380,27 @@ async function runInteractiveTui(daemonUrl) {
             }
             if ((chunk === 'r' || chunk === 'R') && selected) {
                 const topFlag = selected.flags.find((f) => f.severity === 'red') ?? selected.flags[0];
-                const prompt = (0, prompt_builder_1.buildRescuePrompt)(selected, topFlag?.stepIndex ?? Math.max(0, selected.steps.length - 1), {
-                    mode: 'nudge'
-                });
-                const res = (0, clipboard_1.copyToClipboard)(prompt);
-                showToast(res.ok ? 'Copied Rescue Prompt to clipboard' : `Clipboard error: ${res.error}`);
+                ui.steerPrompt = {
+                    mode: 'nudge',
+                    stepIndex: topFlag?.stepIndex ?? Math.max(0, selected.steps.length - 1),
+                    text: ''
+                };
+                draw();
                 return;
             }
             if ((chunk === 'h' || chunk === 'H') && selected) {
                 const topFlag = selected.flags.find((f) => f.severity === 'red') ?? selected.flags[0];
-                const prompt = (0, prompt_builder_1.buildRescuePrompt)(selected, topFlag?.stepIndex ?? Math.max(0, selected.steps.length - 1), {
-                    mode: 'fresh'
-                });
-                const res = (0, clipboard_1.copyToClipboard)(prompt);
-                showToast(res.ok ? 'Copied Fresh Handoff to clipboard' : `Clipboard error: ${res.error}`);
+                ui.steerPrompt = {
+                    mode: 'fresh',
+                    stepIndex: topFlag?.stepIndex ?? Math.max(0, selected.steps.length - 1),
+                    text: ''
+                };
+                draw();
+                return;
+            }
+            if ((chunk === 'u' || chunk === 'U') && selected) {
+                const topFlag = selected.flags.find((f) => f.severity === 'red') ?? selected.flags[0];
+                copyGitUndo(topFlag?.stepIndex);
                 return;
             }
             if ((chunk === 'm' || chunk === 'M') && selected && !selected.isSample) {

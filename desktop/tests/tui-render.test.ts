@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderBrailleChart, renderMemoryBar, renderActivityStrip } from '../cli/tui/braille';
-import { renderCockpit, stripAnsi, TuiUiState } from '../cli/tui/render';
+import { findAdjacentFlagStep, renderCockpit, stripAnsi, TuiUiState } from '../cli/tui/render';
 import { DEFAULT_SETTINGS, FoxbackStateSnapshot, Session } from '../src/core/types';
 import { analyzeSession } from '../src/core/analyzer/registry';
 
@@ -276,9 +276,58 @@ describe('pure ANSI Telemetry Cockpit TUI renderer', () => {
     expect(plain).toContain('STEP 3');
     expect(plain).toContain('$ npm test');
     expect(plain).toContain('Expected 200, received 401');
-    expect(plain).toContain('e export report');
+    expect(plain).toContain('n/p problem');
+    expect(plain).toContain('u undo');
+    expect(plain).toContain('e export');
     for (const line of plain.split('\n')) {
       expect(line.length).toBeLessThanOrEqual(104);
     }
+  });
+
+  it('renders the 1-line steer note input bar and Copy Git Undo action when edited files exist', () => {
+    const flagged = makeFlaggedSession();
+    flagged.steps[2].fileChanges = [{ path: 'src/auth.ts', linesAdded: 2, linesRemoved: 45 }];
+    const snap: FoxbackStateSnapshot = {
+      sessions: [flagged],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    const plain = stripAnsi(
+      renderCockpit(
+        snap,
+        { ...baseUi, steerPrompt: { mode: 'nudge', stepIndex: 2, text: 'use SQLite' } },
+        108,
+        30
+      )
+    );
+    expect(plain).toContain('Copy Git Undo (1 file)');
+    expect(plain).toContain('Rescue note: use SQLite');
+    expect(plain).toContain('↵ copy');
+    for (const line of plain.split('\n')) {
+      expect(line.length).toBeLessThanOrEqual(108);
+    }
+  });
+
+  it('jumps cleanly to next and previous flagged steps with wrap-around', () => {
+    const flagged = makeFlaggedSession();
+    // Place flags on step 0 and step 2 (leaving step 1 clean) to verify multi-flag jump + wrap-around
+    const sampleFlag = flagged.flags[0];
+    flagged.steps[0].flags = [sampleFlag];
+    flagged.steps[1].flags = [];
+    flagged.steps[2].flags = [sampleFlag];
+
+    expect(findAdjacentFlagStep(flagged, 0, 1)).toBe(2);
+    expect(findAdjacentFlagStep(flagged, 1, 1)).toBe(2);
+    expect(findAdjacentFlagStep(flagged, 2, 1)).toBe(0); // wraps forward
+    expect(findAdjacentFlagStep(flagged, 2, -1)).toBe(0);
+    expect(findAdjacentFlagStep(flagged, 0, -1)).toBe(2); // wraps backward
+
+    const healthy = makeHealthySession();
+    expect(findAdjacentFlagStep(healthy, 0, 1)).toBeNull();
+    expect(findAdjacentFlagStep(healthy, 0, -1)).toBeNull();
   });
 });

@@ -125,9 +125,10 @@ foxback autostart on   # Survives reboots (macOS LaunchAgent / Windows Registry 
 | Key | Action |
 | :--- | :--- |
 | `↑` / `↓` or `j` / `k` | Switch between active and pinned agent sessions |
-| `Enter` or `i` | Open the **Step-by-Step Meltdown Inspector** |
-| `r` | Copy **Rescue Prompt** (nudge the current chat) |
-| `h` | Copy **Fresh Handoff** (clean 0%-context prompt for a new chat) |
+| `Enter` or `i` | Open the **Step-by-Step Meltdown Inspector** (use `n` / `p` inside to jump between problems) |
+| `r` | Copy **Rescue Prompt** (with an optional 1-line steer note) |
+| `h` | Copy **Fresh Handoff** (clean 0%-context prompt with an optional note) |
+| `u` | Copy **Git Undo** (`git checkout -- ...`) for files edited by the agent |
 | `e` | Export a scrubbed **Markdown incident report** |
 | `m` | Mute / unmute pop-ups for the selected session |
 | `c` | Clear / dismiss a pinned alert |

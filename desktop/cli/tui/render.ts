@@ -1,7 +1,7 @@
 import { FoxbackStateSnapshot, MeltdownFlag, Session } from '../../src/core/types';
 import { explainFlagPlainly } from '../../src/core/chat-view';
 import { describeStep } from '../../src/core/step-summary';
-import { buildRescuePrompt } from '../../src/core/rescue/prompt-builder';
+import { buildGitUndoCommand, buildRescuePrompt } from '../../src/core/rescue/prompt-builder';
 import { FLAGGED_PIN_MS } from '../watcher';
 import { renderBrailleChart } from './braille';
 import { stripAnsi } from './logo';
@@ -9,15 +9,47 @@ import { BrailleMascot, FOXBACK_MASCOT_COMPACT, FOXBACK_MASCOT_WIDE } from './ma
 
 export { stripAnsi };
 
+export interface SteerPromptState {
+  mode: 'nudge' | 'fresh';
+  stepIndex: number;
+  text: string;
+}
+
 export interface TuiUiState {
   selectedIndex: number;
   settingsOpen: boolean;
   settingsCursor: number;
   inspectorOpen?: boolean;
   inspectorCursor?: number;
+  steerPrompt?: SteerPromptState | null;
   showDemo: boolean;
   autostartEnabled: boolean;
   toast: string | null;
+}
+
+/**
+ * Finds the next (`direction = 1`) or previous (`direction = -1`) flagged step
+ * index in a session, wrapping around cleanly. Returns null if no steps have flags.
+ */
+export function findAdjacentFlagStep(
+  session: Session | undefined,
+  currentIndex: number,
+  direction: 1 | -1
+): number | null {
+  if (!session || session.steps.length === 0) return null;
+  const flaggedIndices = session.steps
+    .map((s, idx) => (s.flags.length > 0 ? idx : -1))
+    .filter((idx) => idx >= 0);
+  if (flaggedIndices.length === 0) return null;
+
+  if (direction === 1) {
+    const next = flaggedIndices.find((idx) => idx > currentIndex);
+    return next !== undefined ? next : flaggedIndices[0];
+  }
+  for (let i = flaggedIndices.length - 1; i >= 0; i--) {
+    if (flaggedIndices[i] < currentIndex) return flaggedIndices[i];
+  }
+  return flaggedIndices[flaggedIndices.length - 1];
 }
 
 const RESET = '\x1b[0m';
@@ -43,6 +75,7 @@ const C_FOX_HERO_FUR = '\x1b[38;2;218;116;48m';
 const C_FOX_HERO_GLOW = '\x1b[38;2;248;232;212m';
 
 const BG_TOAST = '\x1b[48;2;24;43;30m\x1b[38;2;158;206;106m\x1b[1m';
+const BG_INPUT = '\x1b[48;2;32;37;52m\x1b[38;2;236;239;246m';
 
 interface Cell {
   ch: string;
@@ -322,16 +355,37 @@ function renderBottomFooter(
   const footRow = canvas.height - 1;
   canvas.drawHairline(hrRow, 1, w - 2);
 
+  if (ui.steerPrompt) {
+    const label = ui.steerPrompt.mode === 'nudge' ? 'Rescue note: ' : 'Handoff note: ';
+    const hint = ' [↵ copy · esc cancel]';
+    const maxInput = Math.max(8, w - label.length - hint.length - 4);
+    const typed = ui.steerPrompt.text;
+    const shown = typed.length > maxInput ? '…' + typed.slice(-(maxInput - 1)) : typed;
+    const placeholder = typed.length === 0 ? '(optional) ' : '';
+    canvas.putText(footRow, 1, label, `${BOLD}${C_ORANGE}`);
+    const inputStart = 1 + label.length;
+    if (typed.length === 0) {
+      canvas.putText(footRow, inputStart, placeholder, C_DIM, maxInput);
+      canvas.putText(footRow, inputStart + Math.min(placeholder.length, maxInput), '█', C_ORANGE);
+    } else {
+      canvas.putText(footRow, inputStart, `${shown}█`, BG_INPUT, maxInput + 1);
+    }
+    if (w >= label.length + hint.length + 10) {
+      canvas.putText(footRow, w - hint.length - 1, hint, C_DIM);
+    }
+    return;
+  }
+
   if (ui.toast) {
     canvas.putText(footRow, 1, ` ${truncateText(ui.toast, w - 4)} `, BG_TOAST);
     return;
   }
 
   const leftHints = ui.inspectorOpen
-    ? '↑↓ step   r rescue   h handoff   e export report   esc back'
+    ? '↑↓ step   n/p problem   r rescue   h handoff   u undo   e export   esc back'
     : hasAlert
-    ? '↑↓ switch   ↵ inspect   r rescue   h handoff   e export   s settings   q hide'
-    : '↑↓ switch   ↵ inspect   e export   d demo   s settings   p pause   q hide';
+    ? '↑↓ switch   ↵ inspect   r rescue   h handoff   u undo   e export   q hide'
+    : '↑↓ switch   ↵ inspect   u undo   e export   d demo   s settings   q hide';
   const rightTag = '100% local';
 
   if (w >= leftHints.length + rightTag.length + 5) {
@@ -671,10 +725,18 @@ function renderRightInspector(
   const actionsStart = Math.min(maxRow - 4, r + 1);
   if (actionsStart > r - 1 && actionsStart < maxRow) {
     const isMuted = mutedSet.has(selected.id);
+    const undo = buildGitUndoCommand(selected, topFlag.stepIndex);
     renderActionRow(canvas, actionsStart, col, colW, 'Copy Rescue Prompt', 'r', true);
     renderActionRow(canvas, actionsStart + 1, col, colW, 'Fresh Handoff', 'h');
-    renderActionRow(canvas, actionsStart + 2, col, colW, isMuted ? 'Unmute session' : 'Mute session', 'm');
-    renderActionRow(canvas, actionsStart + 3, col, colW, 'Settings', 's');
+    renderActionRow(
+      canvas,
+      actionsStart + 2,
+      col,
+      colW,
+      undo ? `Copy Git Undo (${undo.files.length} file${undo.files.length === 1 ? '' : 's'})` : 'Settings',
+      undo ? 'u' : 's'
+    );
+    renderActionRow(canvas, actionsStart + 3, col, colW, isMuted ? 'Unmute session' : 'Mute session', 'm');
   }
 }
 

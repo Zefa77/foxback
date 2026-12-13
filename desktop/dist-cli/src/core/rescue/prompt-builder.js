@@ -1,7 +1,53 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.buildGitUndoCommand = buildGitUndoCommand;
 exports.buildRescuePrompt = buildRescuePrompt;
 const scrubber_1 = require("../privacy/scrubber");
+function quoteShellArg(filePath) {
+    const clean = filePath.replace(/[\r\n\0]+/g, '').trim();
+    if (/^[a-zA-Z0-9._/@:-]+$/.test(clean))
+        return clean;
+    return `"${clean.replace(/(["\\$`])/g, '\\$1')}"`;
+}
+/**
+ * Builds a safe, secret-scrubbed `git checkout -- <files>` command to undo
+ * files edited by the agent from `fromStepIndex` onward (falling back to all
+ * edited files in the session if none were edited at/after `fromStepIndex`).
+ */
+function buildGitUndoCommand(session, fromStepIndex) {
+    const collectFrom = (startIdx) => {
+        const seen = new Set();
+        const out = [];
+        for (let i = Math.max(0, startIdx); i < session.steps.length; i++) {
+            for (const fc of session.steps[i].fileChanges) {
+                const p = fc.path?.trim();
+                if (!p || seen.has(p))
+                    continue;
+                seen.add(p);
+                out.push(p);
+                if (out.length >= 20)
+                    return out;
+            }
+        }
+        return out;
+    };
+    let startIdx = fromStepIndex;
+    if (startIdx === undefined) {
+        const firstRed = session.flags.find((f) => f.severity === 'red');
+        startIdx = firstRed ? firstRed.stepIndex : 0;
+    }
+    let files = collectFrom(startIdx);
+    if (files.length === 0 && startIdx > 0) {
+        files = collectFrom(0);
+    }
+    if (files.length === 0)
+        return null;
+    const args = files.map(quoteShellArg).join(' ');
+    return {
+        command: (0, scrubber_1.scrubSecrets)(`git checkout -- ${args}`),
+        files
+    };
+}
 function buildRescuePrompt(session, rewindStepIndex, options) {
     const safeIdx = Math.max(0, Math.min(rewindStepIndex, Math.max(0, session.steps.length - 1)));
     const stepNum = safeIdx + 1;

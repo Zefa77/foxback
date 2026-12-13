@@ -6,6 +6,60 @@ export interface RescuePromptOptions {
   steerNote?: string;
 }
 
+export interface GitUndoResult {
+  command: string;
+  files: string[];
+}
+
+function quoteShellArg(filePath: string): string {
+  const clean = filePath.replace(/[\r\n\0]+/g, '').trim();
+  if (/^[a-zA-Z0-9._/@:-]+$/.test(clean)) return clean;
+  return `"${clean.replace(/(["\\$`])/g, '\\$1')}"`;
+}
+
+/**
+ * Builds a safe, secret-scrubbed `git checkout -- <files>` command to undo
+ * files edited by the agent from `fromStepIndex` onward (falling back to all
+ * edited files in the session if none were edited at/after `fromStepIndex`).
+ */
+export function buildGitUndoCommand(
+  session: Session,
+  fromStepIndex?: number
+): GitUndoResult | null {
+  const collectFrom = (startIdx: number): string[] => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (let i = Math.max(0, startIdx); i < session.steps.length; i++) {
+      for (const fc of session.steps[i].fileChanges) {
+        const p = fc.path?.trim();
+        if (!p || seen.has(p)) continue;
+        seen.add(p);
+        out.push(p);
+        if (out.length >= 20) return out;
+      }
+    }
+    return out;
+  };
+
+  let startIdx = fromStepIndex;
+  if (startIdx === undefined) {
+    const firstRed = session.flags.find((f) => f.severity === 'red');
+    startIdx = firstRed ? firstRed.stepIndex : 0;
+  }
+
+  let files = collectFrom(startIdx);
+  if (files.length === 0 && startIdx > 0) {
+    files = collectFrom(0);
+  }
+  if (files.length === 0) return null;
+
+  const args = files.map(quoteShellArg).join(' ');
+  return {
+    command: scrubSecrets(`git checkout -- ${args}`),
+    files
+  };
+}
+
 export function buildRescuePrompt(
   session: Session,
   rewindStepIndex: number,
