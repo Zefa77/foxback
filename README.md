@@ -21,7 +21,7 @@ Catch retry loops, thinking spirals, token spikes, and risky edits across **Clau
 ---
 
 <p align="center">
-  <img src="assets/demo-terminal.gif" alt="Real terminal recording of Foxback running foxback status, the live Telemetry Cockpit, Step-by-Step Inspector, 1-key Rescue Prompt, and Markdown export" width="100%" />
+  <img src="assets/demo-terminal.gif" alt="60fps terminal demo of typing foxback, launching the Persimmon Haze splash screen, entering the live Telemetry Cockpit with real chat names, Step-by-Step Inspector, and 1-key Rescue Prompt" width="100%" />
 </p>
 
 ## Why Foxback?
