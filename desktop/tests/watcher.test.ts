@@ -187,4 +187,55 @@ describe('settings store & passive session watcher', () => {
     expect(watcher2.getVisibleSessions()).toHaveLength(0);
     await watcher2.stop();
   });
+
+  it('preserves the opening chat title even when a transcript exceeds the 512KB tail window', async () => {
+    const dir = makeTempDir();
+    const brainLogsDir = path.join(dir, 'brain', '8c0e49e5-498f-471a-86b2-c90bdf406f91', '.system_generated', 'logs');
+    fs.mkdirSync(brainLogsDir, { recursive: true });
+    const transcriptFile = path.join(brainLogsDir, 'transcript.jsonl');
+
+    const now = new Date().toISOString();
+    const firstLine = JSON.stringify({
+      created_at: now,
+      type: 'USER_INPUT',
+      source: 'USER_EXPLICIT',
+      content: '<USER_REQUEST>\nRefactor payment webhook retries\n</USER_REQUEST>'
+    });
+    const fillerPayload = 'x'.repeat(20_000);
+    const fillerLine = JSON.stringify({
+      created_at: now,
+      type: 'PLANNER_RESPONSE',
+      content: fillerPayload,
+      input_tokens: 1000,
+      output_tokens: 50
+    });
+    // Write > 600KB so watcher tails the last 512KB and must recover title from the head
+    const lines = [firstLine, ...Array.from({ length: 32 }, () => fillerLine)];
+    fs.writeFileSync(transcriptFile, lines.join('\n') + '\n', 'utf8');
+
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      watchers: {
+        claude: { enabled: false, customDir: '' },
+        codex: { enabled: false, customDir: '' },
+        antigravity: { enabled: true, customDir: path.join(dir, 'brain') },
+        gemini: { enabled: false, customDir: '' },
+        cursor: { enabled: false, customDir: '' }
+      }
+    };
+
+    const watcher = new SessionWatcher({
+      homeDir: dir,
+      settings,
+      onAlert: () => {},
+      onChange: () => {}
+    });
+
+    await watcher.scanOnce();
+    const real = watcher.getSessions().filter((s) => !s.isSample);
+    expect(real).toHaveLength(1);
+    expect(real[0].workspaceName).toBe('agy-8c0e49e5');
+    expect(real[0].title).toBe('Refactor payment webhook retries');
+    await watcher.stop();
+  });
 });

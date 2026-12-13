@@ -11,6 +11,7 @@ const LIVE_WINDOW_MS = 1000 * 60 * 5;
 export const FLAGGED_PIN_MS = 1000 * 60 * 30;
 const MAX_FILES_PER_AGENT = 25;
 const MAX_TAIL_BYTES = 512 * 1024;
+const HEAD_TITLE_BYTES = 32 * 1024;
 
 function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
@@ -250,16 +251,24 @@ export class SessionWatcher {
     notifyChange = true
   ): Promise<Session | null> {
     let raw: string;
+    let headRaw: string | undefined;
     let mtimeMs = Date.now();
     try {
       const stat = fs.statSync(filePath);
       mtimeMs = stat.mtimeMs;
       if (stat.size > MAX_TAIL_BYTES) {
         const fd = fs.openSync(filePath, 'r');
-        const buf = Buffer.alloc(MAX_TAIL_BYTES);
-        fs.readSync(fd, buf, 0, buf.length, stat.size - buf.length);
-        fs.closeSync(fd);
-        raw = buf.toString('utf8');
+        try {
+          const headBuf = Buffer.alloc(Math.min(HEAD_TITLE_BYTES, stat.size));
+          fs.readSync(fd, headBuf, 0, headBuf.length, 0);
+          headRaw = headBuf.toString('utf8');
+
+          const buf = Buffer.alloc(MAX_TAIL_BYTES);
+          fs.readSync(fd, buf, 0, buf.length, stat.size - buf.length);
+          raw = buf.toString('utf8');
+        } finally {
+          fs.closeSync(fd);
+        }
       } else {
         raw = fs.readFileSync(filePath, 'utf8');
       }
@@ -269,6 +278,15 @@ export class SessionWatcher {
 
     const isLive = Date.now() - mtimeMs < LIVE_WINDOW_MS;
     const parsed = parseSessionContent(raw, filePath, { agentId, isLive });
+    if (headRaw) {
+      const headParsed = parseSessionContent(headRaw, filePath, { agentId, isLive });
+      const headHasUserPrompt = headParsed.steps.some(
+        (s) => s.kind === 'user' || s.messages.some((m) => m.role === 'user' && m.content.trim())
+      );
+      if (headHasUserPrompt && headParsed.title?.trim()) {
+        parsed.title = headParsed.title.trim();
+      }
+    }
     const analyzed = analyzeSession(parsed, this.settings.alerts);
 
     if (!emitAlerts) {
