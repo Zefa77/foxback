@@ -332,7 +332,7 @@ describe('pure ANSI Telemetry Cockpit TUI renderer', () => {
     expect(findAdjacentFlagStep(healthy, 0, -1)).toBeNull();
   });
 
-  it('renders the Persimmon Haze Bayer-dithered launch splash screen within bounds', () => {
+  it('renders the Persimmon Haze Bayer-dithered launch splash screen with zero buttons and crisp bounds', () => {
     const snap: FoxbackStateSnapshot = {
       sessions: [makeHealthySession()],
       settings: structuredClone(DEFAULT_SETTINGS),
@@ -346,21 +346,36 @@ describe('pure ANSI Telemetry Cockpit TUI renderer', () => {
     expect(samplePersimmonHazePixel(0, 0, 80)).toEqual(PERSIMMON_HAZE_STOPS[0].rgb);
     expect(samplePersimmonHazePixel(7, 79, 80)).toEqual(PERSIMMON_HAZE_STOPS[4].rgb);
 
-    const ansi0 = renderSplashScreen(snap, 110, 38, 0);
-    const ansi8 = renderSplashScreen(snap, 110, 38, 8);
-    expect(ansi0).not.toEqual(ansi8); // animated shimmer & rim pulse
+    // Authentic 8x8 Bayer dither selects strictly between adjacent palette stops (preserving texture)
+    const midColors = new Set<string>();
+    for (let x = 0; x < 8; x++) {
+      midColors.add(samplePersimmonHazePixel(x, 10, 80).join(','));
+    }
+    expect(midColors.size).toBe(2);
+    expect(midColors.has(PERSIMMON_HAZE_STOPS[0].rgb.join(','))).toBe(true);
+    expect(midColors.has(PERSIMMON_HAZE_STOPS[1].rgb.join(','))).toBe(true);
+
+    const ansi0 = renderSplashScreen(snap, 120, 36, 0);
+    const ansi8 = renderSplashScreen(snap, 120, 36, 8);
+    // Steady crisp ink with zero color shimmer running through "Foxback"
+    expect(ansi0).toEqual(ansi8);
 
     const plain = stripAnsi(ansi0);
     const lines = plain.split('\n');
-    expect(lines.length).toBe(38);
+    expect(lines.length).toBe(36);
     for (const line of lines) {
-      expect(line.length).toBeLessThanOrEqual(110);
+      expect(line.length).toBeLessThanOrEqual(120);
     }
-    expect(plain).toContain('Passive AI agent watchdog.');
-    expect(plain).toContain('Click any button to continue');
+    // Fine Braille micro-dot Bayer background + crisp 2x2 quadrant blocks for fox & wordmark
+    expect(/[\u2800-\u28ff]/.test(plain)).toBe(true);
+    expect(/[\u2580-\u259f]/.test(plain)).toBe(true);
+    expect(plain).toContain('Click any key to continue');
     expect(plain).toContain('Watching');
     expect(plain).toContain('Claude Code · Codex · Antigravity');
     expect(plain).toContain('v1.0');
+    // Zero button/pill chrome
+    expect(plain).not.toContain('╭');
+    expect(plain).not.toContain('╰');
 
     // Compact terminal fallback stays within bounds too
     const compactPlain = stripAnsi(renderSplashScreen(snap, 50, 18, 0));
@@ -369,6 +384,39 @@ describe('pure ANSI Telemetry Cockpit TUI renderer', () => {
     for (const line of compactLines) {
       expect(line.length).toBeLessThanOrEqual(50);
     }
-    expect(compactPlain).toContain('Click any button');
+    expect(compactPlain).toContain('Click any key to continue');
+    expect(compactPlain).toContain('v1.0');
+  });
+
+  it('displays the human-readable chat title instead of raw agy-UUID workspace names across TUI views', () => {
+    const agySession = makeHealthySession();
+    agySession.workspaceName = 'agy-8c0e49e5';
+    agySession.title = 'Fix Foxback terminal chat names';
+
+    const snap: FoxbackStateSnapshot = {
+      sessions: [agySession],
+      settings: DEFAULT_SETTINGS,
+      paused: false,
+      mutedSessionIds: [],
+      dismissedSessionIds: [],
+      homeDir: '/home/dev'
+    };
+
+    // Wide layout: AGENTS rail + ALL CLEAR header
+    const widePlain = stripAnsi(renderCockpit(snap, baseUi, 110, 28));
+    expect(widePlain).toContain('Fix Foxback');
+    expect(widePlain).not.toContain('agy-8c0e49e5');
+
+    // Narrow layout: compact agent row
+    const narrowPlain = stripAnsi(renderCockpit(snap, baseUi, 72, 28));
+    expect(narrowPlain).toContain('Fix Foxback terminal chat names');
+    expect(narrowPlain).not.toContain('agy-8c0e49e5');
+
+    // Step Inspector header
+    const inspectorPlain = stripAnsi(
+      renderCockpit(snap, { ...baseUi, inspectorOpen: true, inspectorCursor: 0 }, 104, 28)
+    );
+    expect(inspectorPlain).toContain('Steps · Fix Foxback terminal chat names (Antigravity)');
+    expect(inspectorPlain).not.toContain('agy-8c0e49e5');
   });
 });

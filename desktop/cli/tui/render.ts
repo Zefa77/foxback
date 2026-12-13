@@ -1,5 +1,6 @@
 import { FoxbackStateSnapshot, MeltdownFlag, Session } from '../../src/core/types';
 import { explainFlagPlainly } from '../../src/core/chat-view';
+import { getSessionDisplayName } from '../../src/core/parsers/helpers';
 import { describeStep } from '../../src/core/step-summary';
 import { buildGitUndoCommand, buildRescuePrompt } from '../../src/core/rescue/prompt-builder';
 import { FLAGGED_PIN_MS } from '../watcher';
@@ -454,7 +455,7 @@ function renderStepInspectorOverlay(
   const cursor = Math.max(0, Math.min(ui.inspectorCursor ?? steps.length - 1, steps.length - 1));
   const activeStep = steps[cursor];
 
-  const headerTitle = `Steps · ${session.workspaceName} (${session.agentLabel})`;
+  const headerTitle = `Steps · ${getSessionDisplayName(session)} (${session.agentLabel})`;
   const headerMeta = `${steps.length} steps · $${session.totalCostUsd.toFixed(2)}`;
   canvas.putText(2, col, truncateText(headerTitle, Math.max(12, colW - headerMeta.length - 2)), `${BOLD}${C_ORANGE}`);
   canvas.putText(2, col + colW - headerMeta.length, headerMeta, C_DIM);
@@ -603,7 +604,7 @@ function renderLeftRail(
       canvas.setCell(curRow, col, barCh, barStyle);
       canvas.setCell(curRow + 1, col, barCh, barStyle);
 
-      canvas.putText(curRow, col + 2, truncateText(s.workspaceName, nameMax), isSel ? `${BOLD}${C_WHITE}` : C_SUB);
+      canvas.putText(curRow, col + 2, truncateText(getSessionDisplayName(s), nameMax), isSel ? `${BOLD}${C_WHITE}` : C_SUB);
       canvas.putText(curRow, col + colW - costStr.length, costStr, isSel ? `${BOLD}${C_ORANGE}` : C_DIM);
 
       const stateWord = isMuted
@@ -661,7 +662,7 @@ function renderRightInspector(
   const topFlag = getTopFlag(selected);
   if (!topFlag) {
     canvas.putText(startRow, col, 'ALL CLEAR', `${BOLD}${C_GREEN}`);
-    canvas.putText(startRow, col + 11, truncateText(`·  ${selected.workspaceName}`, colW - 11), C_SUB);
+    canvas.putText(startRow, col + 11, truncateText(`·  ${getSessionDisplayName(selected)}`, colW - 11), C_SUB);
     canvas.putText(startRow + 2, col, truncateText('Running smoothly — no loops or waste.', colW), C_WHITE);
     canvas.putText(startRow + 3, col, truncateText('Foxback will pop up the moment this', colW), C_SUB);
     canvas.putText(startRow + 4, col, truncateText('agent gets stuck, spikes, or deletes code.', colW), C_SUB);
@@ -774,7 +775,7 @@ function renderNarrowLayout(
       const isSel = i === selectedIdx;
       const costStr = `$${s.totalCostUsd.toFixed(2)}`;
       canvas.setCell(curRow, col, isSel ? '█' : '▎', isSel ? C_ORANGE : C_LINE);
-      const label = `${s.workspaceName} (${s.agentLabel})`;
+      const label = `${getSessionDisplayName(s)} (${s.agentLabel})`;
       canvas.putText(curRow, col + 2, truncateText(label, colW - costStr.length - 4), isSel ? `${BOLD}${C_WHITE}` : C_SUB);
       canvas.putText(curRow, col + colW - costStr.length, costStr, isSel ? `${BOLD}${C_ORANGE}` : C_DIM);
       curRow += 1;

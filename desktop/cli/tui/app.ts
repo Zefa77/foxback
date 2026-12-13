@@ -1,4 +1,5 @@
 import { AppSettings, DEFAULT_SETTINGS, FoxbackStateSnapshot } from '../../src/core/types';
+import { getSessionDisplayName } from '../../src/core/parsers/helpers';
 import { buildGitUndoCommand, buildRescuePrompt } from '../../src/core/rescue/prompt-builder';
 import { copyToClipboard } from '../clipboard';
 import { writeIncidentReport } from '../commands';
@@ -54,22 +55,12 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
 
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let splashActive = true;
-  let splashTick = 0;
-  let splashTimer: ReturnType<typeof setInterval> | null = null;
   let exited = false;
   const sseAbort = new AbortController();
-
-  const stopSplashAnimation = () => {
-    if (splashTimer) {
-      clearInterval(splashTimer);
-      splashTimer = null;
-    }
-  };
 
   const dismissSplash = () => {
     if (!splashActive) return;
     splashActive = false;
-    stopSplashAnimation();
     process.stdout.write(DISABLE_MOUSE_CLICK);
     draw();
   };
@@ -79,7 +70,7 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
     const cols = process.stdout.columns || 100;
     const rows = process.stdout.rows || 28;
     const frame = splashActive
-      ? renderSplashScreen(snapshot, cols, rows, splashTick)
+      ? renderSplashScreen(snapshot, cols, rows)
       : renderCockpit(snapshot, ui, cols, rows);
     process.stdout.write(CURSOR_HOME + frame + CLEAR_TO_END);
   };
@@ -154,7 +145,6 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
     if (exited) return;
     exited = true;
     sseAbort.abort();
-    stopSplashAnimation();
     if (toastTimer) clearTimeout(toastTimer);
     if (process.stdin.isTTY) {
       try {
@@ -172,15 +162,6 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
   process.stdin.setRawMode(true);
   process.stdin.resume();
   process.stdin.setEncoding('utf8');
-
-  splashTimer = setInterval(() => {
-    if (!splashActive || exited) {
-      stopSplashAnimation();
-      return;
-    }
-    splashTick = (splashTick + 1) % 10000;
-    draw();
-  }, 85);
 
   const onResize = () => draw();
   process.stdout.on('resize', onResize);
@@ -459,13 +440,14 @@ export async function runInteractiveTui(daemonUrl: string): Promise<void> {
       }
       if ((chunk === 'm' || chunk === 'M') && selected && !selected.isSample) {
         const alreadyMuted = snapshot.mutedSessionIds.includes(selected.id);
+        const name = getSessionDisplayName(selected);
         void postJson(`${daemonUrl}/api/mute`, { sessionId: selected.id, muted: !alreadyMuted });
-        showToast(alreadyMuted ? `Unmuted ${selected.workspaceName}` : `Muted alerts for ${selected.workspaceName}`);
+        showToast(alreadyMuted ? `Unmuted ${name}` : `Muted alerts for ${name}`);
         return;
       }
       if ((chunk === 'c' || chunk === 'C') && selected && !selected.isSample) {
         void postJson(`${daemonUrl}/api/dismiss`, { sessionId: selected.id });
-        showToast(`Cleared ${selected.workspaceName}`);
+        showToast(`Cleared ${getSessionDisplayName(selected)}`);
       }
     };
 
