@@ -8,6 +8,7 @@
 
 Catch retry loops, thinking spirals, token spikes, and risky edits across **Claude Code, Codex CLI, Cursor, Gemini CLI, and Antigravity** — 100% local, zero servers, $0 to run.
 
+[![CI](https://github.com/Zefa77/foxback/actions/workflows/ci.yml/badge.svg)](https://github.com/Zefa77/foxback/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f97316.svg)](LICENSE)
 [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](#quickstart)
 [![100% Local](https://img.shields.io/badge/Network-Zero%20Telemetry-111827.svg)](#privacy--safety)
@@ -163,10 +164,10 @@ foxback/
 ## Development & Tests
 
 ```bash
-cd desktop
-npm test          # Run Vitest suite (56 tests)
+npm --prefix desktop ci
+npm test          # Run Vitest suite
 npm run typecheck # TypeScript strict type checking
-npm run build     # Compile CLI + TUI to dist-cli/
+npm run build     # Compile CLI + TUI to desktop/dist-cli/
 ```
 
 For full architecture notes and design principles, see [docs/design.md](docs/design.md) and [docs/v1-spec.md](docs/v1-spec.md).

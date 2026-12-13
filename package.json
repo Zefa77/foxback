@@ -14,6 +14,12 @@
   "bin": {
     "foxback": "desktop/dist-cli/cli/foxback.js"
   },
+  "scripts": {
+    "test": "npm --prefix desktop test",
+    "typecheck": "npm --prefix desktop run typecheck",
+    "build": "npm --prefix desktop run build",
+    "start": "npm --prefix desktop start"
+  },
   "files": [
     "desktop/dist-cli",
     "README.md",
