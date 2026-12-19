@@ -88,7 +88,7 @@ Requires **Node.js 22+** on macOS, Windows, or Linux.
 ### 1. Run instantly (1 command, no setup)
 
 ```bash
-npx foxback
+npx foxback-cli
 ```
 
 ### 2. Or install globally
@@ -96,7 +96,7 @@ npx foxback
 To use `foxback` from any folder (and enable login auto-start):
 
 ```bash
-npm i -g foxback
+npm i -g foxback-cli
 ```
 
 ### 3. Watch in the background & verify pop-ups
@@ -160,7 +160,7 @@ foxback/
 │   ├── cli/              # Background daemon, OS notifications, autostart, and ANSI TUI
 │   ├── src/core/         # Agent parsers, 6 meltdown detectors, secret scrubber, rescue & export
 │   ├── tests/            # Vitest unit test suite (62 tests across 10 suites)
-│   └── dist-cli/         # Prebuilt CLI bundle so `npx foxback` runs with zero build step
+│   └── dist-cli/         # Prebuilt CLI bundle so `npx foxback-cli` runs with zero build step
 ├── docs/                 # Product vision (design.md) & v1 spec (v1-spec.md)
 ├── index.html            # Static landing page served via GitHub Pages
 └── quickstart.html       # Interactive 60-second Quickstart guide

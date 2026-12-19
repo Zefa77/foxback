@@ -203,8 +203,8 @@
       desc: "Installs the Foxback CLI and Telemetry Cockpit once on your machine. Auto-discovers Claude Code, Codex CLI, Antigravity, Gemini CLI, and Cursor sessions with zero config.",
       meta: "macOS, Windows, Linux · Node 22+ · Zero bytes uploaded",
       codeLabel: "TERMINAL · RUN INSTANTLY",
-      cmd: "npx foxback",
-      sub: "Or install globally with npm i -g foxback, then run foxback anywhere."
+      cmd: "npx foxback-cli",
+      sub: "Or install globally with npm i -g foxback-cli, then run foxback anywhere."
     },
     commands: {
       heading: "Run in the foreground or background",
