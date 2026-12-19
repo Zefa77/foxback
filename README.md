@@ -10,7 +10,7 @@ Catch retry loops, thinking spirals, token spikes, and risky edits across **Clau
 
 [![CI](https://github.com/Zefa77/foxback/actions/workflows/ci.yml/badge.svg)](https://github.com/Zefa77/foxback/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f97316.svg)](LICENSE)
-[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933.svg)](#quickstart)
+[![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-339933.svg)](#quickstart)
 [![100% Local](https://img.shields.io/badge/Network-Zero%20Telemetry-111827.svg)](#privacy--safety)
 [![OS](https://img.shields.io/badge/OS-macOS%20%7C%20Windows%20%7C%20Linux-38bdf8.svg)](#quickstart)
 
@@ -31,6 +31,8 @@ Catch retry loops, thinking spirals, token spikes, and risky edits across **Clau
 AI coding agents don't warn you when they spiral. While you're in another tab or grabbing coffee, an agent can silently repeat the same broken command 8 times, loop inside its own reasoning, burn through your context window, or take shortcuts like `test.skip` and `--no-verify`.
 
 **Foxback** runs quietly in the background, watches your local agent logs read-only, displays each session by its **real chat name** (no raw session UUIDs), and fires a **plain-English OS pop-up** only when a real meltdown is verified — along with the exact proof and a **1-key Rescue Prompt** to get the agent back on track.
+
+> **Part of a two-tool local agent suite:** **Foxback** catches meltdowns; [**Lynxpace**](https://github.com/Zefa77/lynxpace) predicts finish time. Both read the same 5 coding agent logs read-only with zero hooks.
 
 ---
 
@@ -81,12 +83,12 @@ When Foxback catches a meltdown, you don't have to dig through raw JSONL logs:
 
 ## Quickstart
 
-Requires **Node.js 20+** on macOS, Windows, or Linux.
+Requires **Node.js 22+** on macOS, Windows, or Linux.
 
 ### 1. Run instantly (1 command, no setup)
 
 ```bash
-npx github:Zefa77/foxback
+npx foxback
 ```
 
 ### 2. Or install globally
@@ -94,7 +96,7 @@ npx github:Zefa77/foxback
 To use `foxback` from any folder (and enable login auto-start):
 
 ```bash
-npm i -g github:Zefa77/foxback
+npm i -g foxback
 ```
 
 ### 3. Watch in the background & verify pop-ups
@@ -158,7 +160,7 @@ foxback/
 │   ├── cli/              # Background daemon, OS notifications, autostart, and ANSI TUI
 │   ├── src/core/         # Agent parsers, 6 meltdown detectors, secret scrubber, rescue & export
 │   ├── tests/            # Vitest unit test suite (62 tests across 10 suites)
-│   └── dist-cli/         # Prebuilt CLI bundle so `npx github:Zefa77/foxback` runs with zero build step
+│   └── dist-cli/         # Prebuilt CLI bundle so `npx foxback` runs with zero build step
 ├── docs/                 # Product vision (design.md) & v1 spec (v1-spec.md)
 ├── index.html            # Static landing page served via GitHub Pages
 └── quickstart.html       # Interactive 60-second Quickstart guide

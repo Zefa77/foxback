@@ -1,6 +1,6 @@
 {
   "name": "foxback",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Local terminal watchdog for AI coding agents. Catch retry loops, token spikes, and risky edits across Claude Code, Codex, Cursor, Gemini CLI & Antigravity.",
   "license": "MIT",
   "homepage": "https://zefa77.github.io/foxback/",
@@ -8,8 +8,23 @@
     "type": "git",
     "url": "git+https://github.com/Zefa77/foxback.git"
   },
+  "bugs": {
+    "url": "https://github.com/Zefa77/foxback/issues"
+  },
+  "keywords": [
+    "ai",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini-cli",
+    "tui",
+    "watchdog",
+    "devtools",
+    "cli"
+  ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.0.0"
   },
   "bin": {
     "foxback": "desktop/dist-cli/cli/foxback.js"
